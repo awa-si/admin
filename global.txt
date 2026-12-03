@@ -7,7 +7,8 @@ admin_read:
   repository: awa-si/admin
   pin: resolve_main_to_commit_SHA_via_connector|read_all_at_same_SHA
   verify: full_body_visible_to_GPT|full_UTF8|same_revision|required_paths
-  oversized: no_slice|line_ranges_same_pin|coverage_blob|partial_on_gap
+  oversized: no_slice|contiguous_pinned_line_ranges|same_blob_SHA|no_gaps
+  partial: identify_missing_ranges|never_claim_loaded_or_apply_unread_rules
   unavailable: report_exact_gap|do_not_claim_loaded
   never: public_HTTPS_fallback|unpinned_main_as_atomic_snapshot|cached_chat_as_source
 
@@ -16,6 +17,7 @@ load:
   conditional: core.txt#registry|matching_only
   reuse: verified_revision_and_scope_only
   refresh: source_or_scope_change|explicit_request
+  selective: load_only_matching_complete_workflows_and_helpers
   admin_work: full_current_admin/README.md
 
 repository:
@@ -29,8 +31,21 @@ execution:
   precedence: higher_priority_ChatGPT -> Admin -> workflows -> repo_agent
   routing: awa-si/admin/workflow.md#routing_decision_order
   mcp: selected_permitted|live_schema|technical_owner
-  authorization: bootstrap_or_discovery_never_grants_rights
+  authorization: explicit_task_scope|provider_admission|native_receipts
+  bootstrap_or_discovery: never_grants_rights
+  batch: group_materially_related_changes|avoid_micro_iterations
+  next: complete_next_coherent_verified_outcome
+  checks: focused_tests|contract_validation|diff_review_when_material
+  delivery: commit_and_push_only_when_authorized|verify_remote_HEAD
+  deployment: only_explicit_or_existing_approved_workflow
+  uncertain_effect: reconcile_before_retry
   effects: approval|admission|receipts
+
+response:
+  style: concise|technical|direct
+  progress: material_updates_only
+  completion: result|material_delta|verification|blockers
+  omit: filler|repeated_context|redundant_tables
 
 failure:
   never_invent: repo_state|files|permissions|tool_results
