@@ -18,6 +18,14 @@ side_effects: default_read_only|explicit_workspace_mode_may_transfer_single_owne
 - If the project listing is unavailable, report that limitation separately. `current` can still summarize accessible current turns; an explicit named chat can still be summarized from an unambiguous, authorized targeted result with `project_status=unknown` or `inferred` and verified source-chat identity when supported. Never substitute an unrelated current chat for an unavailable named source.
 - A reference such as `chat_handoff 2` resolves **only** to a chat in the most recently displayed overview **in this conversation**, if the overview and exact mapping remain available. Otherwise ask for the title or rerun the overview; never guess a list index.
 
+## Repository-first shorthand: `ws=<REPOSITORY>`
+
+- `chat handoff ws=awa` and `chat_handoff ws=awa` explicitly select Route 2 by **repository**, not by source-chat title. `ws=awa-si/awa` is the canonical qualified form. This syntax never implies a project-chat overview or fabricates source-chat identity.
+- Resolve the repository from an exact, case-sensitive full `owner/repo` match when qualified. For an unqualified basename (for example `awa`), use live `workspace_exec(operation="registry",payload={"action":"list",...})` with pagination to find **existing** repository bindings whose final path component exactly equals the supplied name. Select only when a single canonical repository and Workspace match; multiple repositories or Workspaces are ambiguous and require an explicit `owner/repo` or Workspace ID. A session, chat title, ChatGPT Project name or assumed owner must not supply a guessed namespace.
+- This is existing-Workspace discovery only: never create, import or bind a different Workspace as a fallback. Resolve and verify the exact candidate through current provider read-only session/Workspace operations. If the current chat already owns the relevant slot(s), report `already_bound`; do not call `session.handoff`. Otherwise use `session.handoff_candidates` and the existing single-owner, multiple-owner and admission rules below. A registry result is a locator, not authorization.
+- In this shorthand, recent-chat context is available **only** if a source chat is separately identified and readable. Without that identity, report `context_unavailable` and proceed solely with verified Workspace continuity and repository snapshot. Do not equate the Workspace's slot owner with a ChatGPT chat title.
+- Continue to enforce the Route 2 local checkout snapshot, native receipts, no-job-execution boundary and one-Workspace-per-transfer limit. If no repository match is found, report `not_found`, not an empty project-chat overview.
+
 ## Route selection — exactly two routes
 
 | Route | Explicit trigger | Behavior |
