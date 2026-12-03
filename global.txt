@@ -6,7 +6,8 @@ admin_read:
   primary: connected_GitHub_connector
   repository: awa-si/admin
   pin: resolve_main_to_commit_SHA_via_connector|read_all_at_same_SHA
-  verify: connector_success|full_UTF8|same_revision|required_paths
+  verify: full_body_visible_to_GPT|full_UTF8|same_revision|required_paths
+  oversized: no_slice|line_ranges_same_pin|coverage_blob|partial_on_gap
   unavailable: report_exact_gap|do_not_claim_loaded
   never: public_HTTPS_fallback|unpinned_main_as_atomic_snapshot|cached_chat_as_source
 
