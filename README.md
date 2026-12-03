@@ -98,6 +98,8 @@ The exact current command provides only its bounded authorization. Provider admi
 
 ### Handoff semantics
 
+Repository-first shorthand: `chat handoff ws=awa` (or `chat_handoff ws=awa`) selects Route 2 by an existing, uniquely matched repository basename; `ws=awa-si/awa` specifies the canonical repository. The Workspace registry is a discovery source, not a transfer permission. Ambiguous matches require explicit selection; already-owned slots are reused without a second transfer. Without a verified source-chat identity, only live Workspace continuity is reported, not reconstructed chat history.
+
 With no selected source, `chat handoff` requests an authoritative project-chat overview; an unavailable listing is not a zero-chat result. `chat_handoff current` selects the invoking conversation. An explicitly named chat uses an authorized, targeted lookup even when project membership cannot be established; the response must not assert same-project membership without evidence. Recent chat summaries cover the latest 5–10 accessible interactions and label any gaps. The explicit `workspace` or `ws` suffix additionally requests independently admitted Workspace/slot continuity, which is verified and reported separately from chat-history claims under the [canonical handoff contract](workflow/chat-handoff.md). When an authorized Workspace contains a repository, Route 2 also reports its verified local checkout status and last three local commits (read-only); the context-only route never probes the Workspace.
 
 An unavailable project-chat listing is not an empty listing. A generated Context Summary is not proof of chat creation, persistence, slot transfer, or adoption.
