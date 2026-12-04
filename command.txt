@@ -15,9 +15,9 @@ chatgpt_admin_reload:
 
 chatgpt_handoff:
   command: chat handoff
-  aliases: chat_handoff|chat handoff ws|chat_handoff ws|chat handoff ws=<REPO_NAME>|chat_handoff ws=<CHAT_NAME>
+  aliases: chat_handoff|chat handoff ws|chat_handoff ws|chat handoff ws=<REPOSITORY>|chat_handoff ws=<REPOSITORY>|chat handoff workspace=<REPOSITORY>|chat_handoff workspace=<REPOSITORY>|chat handoff chat=<CHAT_NAME>|chat_handoff chat=<CHAT_NAME>
   workflow: awa-si/admin/workflow/chat-handoff.md
-  authorization: context_only_by_default|workspace_or_ws_suffix_explicit_opt_in|ws_equals_repo_name_explicit_repository_first_handoff|named_chat_targeted_lookup_without_unverified_project_membership_claim|provider_admission_required
+  authorization: context_only_by_default|chat_equals_title_explicit_targeted_lookup|ws_or_workspace_equals_repository_explicit_repository_first_handoff|workspace_or_ws_suffix_explicit_opt_in|combined_selectors_keep_chat_identity_and_workspace_binding_independent|named_chat_targeted_lookup_without_unverified_project_membership_claim|provider_admission_required
 
 mcp_agent_invoke:
   command: use agent
