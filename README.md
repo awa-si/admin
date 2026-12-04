@@ -82,13 +82,15 @@ Priority `1` is highest **within the same instruction authority**. Only applicab
 
 ## Command dispatch
 
-[`command.txt`](command.txt) defines seven commands. Each entry contains `command`, `aliases`, `workflow`, and `authorization`. Execution procedures remain in the referenced owners.
+[`command.txt`](command.txt) defines nine commands. Each entry contains `command`, `aliases`, `workflow`, and `authorization`. Execution procedures remain in the referenced owners.
 
 | Command | Aliases | Operation / boundary |
 | --- | --- | --- |
 | `reload admin` | `reload admin plane`, `reload admin control plane` | Re-read Admin sources via `core.txt`; no runtime restart |
 | `chat handoff` | `chat_handoff`, `chat handoff ws` | [Handoff workflow](workflow/chat-handoff.md); targeted named-chat lookup, context-only default, explicit `workspace`/`ws` slot-continuity opt-in |
 | `use agent` | `use agent *` | MCP-only dialog: `mcp_model(operation="bootstrap.agents")` → select and inspect Agent; `mcp_instructions(topic="agent", compact=false)` only when needed; no automatic `agent_exec invoke` |
+| `use microsoft` | `ms` | [Microsoft MCP workflow](workflow/microsoft.md): provider selection and read-only discovery; no automatic Graph calls or write authorization |
+| `use apple` | — | [Apple MCP workflow](workflow/apple.md): provider selection and read-only discovery; no automatic Mail/Calendar calls or write authorization |
 | `reload mcp` | — | `mcp_reload()` with default scope; in-process reload only |
 | `restart mcp` | `mcp restart` | Restart only `awa:mcp` through the admitted Supervisor handoff; wait at least 5 seconds after accepted handoff before live verification; no Git pull |
 | `update mcp` | `auto update`, `self update` | Admin-owned chain: `mcp_version` → `git.inspect(awa)` → `git.pull(awa)` → `git.inspect(awa)` → conditional authorized `supervisor.control(awa:mcp,restart)` → wait at least 5 seconds after accepted handoff → verify live version |
