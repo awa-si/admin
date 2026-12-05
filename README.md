@@ -86,7 +86,7 @@ Priority `1` is highest **within the same instruction authority**. Only applicab
 
 | Command | Aliases | Operation / boundary |
 | --- | --- | --- |
-| `reload admin` | `reload admin plane`, `reload admin control plane` | Re-read Admin sources via `core.txt`; no runtime restart |
+| `reload admin` | `reload admin plane`, `admin reload` | Re-read Admin sources via `core.txt`; no runtime restart |
 | `chat handoff` | `chat_handoff`, `chat handoff ws` | [Handoff workflow](workflow/chat-handoff.md); targeted named-chat lookup, context-only default, explicit `workspace`/`ws` slot-continuity opt-in |
 | `use agent` | `use agent *` | MCP-only dialog: `mcp_model(operation="bootstrap.agents")` → select and inspect Agent; `mcp_instructions(topic="agent", compact=false)` only when needed; no automatic `agent_exec invoke` |
 | `use microsoft` | `ms` | [Microsoft MCP workflow](workflow/microsoft.md): provider selection and read-only discovery; no automatic Graph calls or write authorization |
