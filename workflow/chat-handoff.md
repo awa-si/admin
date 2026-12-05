@@ -230,6 +230,84 @@ After a **usable** Context Summary is visible, render the exact note:
 
 The note describes **visible response capture only**. It does not assert storage in Memory, a file, an MCP checkpoint or another chat. If no usable summary was produced, omit the note and report the blocker.
 
+## Continuation packet — machine-readable and non-authorizing
+
+contract: handoff_continuation_v1
+read_when: selected_chat_context_summary_available|route_2_workspace_continuity_reported
+serialization: compact_key_value_fields|normal_ChatGPT_response|no_hidden_persistence
+source_scope: latest_5_to_10_accessible_source_interactions_only
+evidence_scopes: source_chat_window|live_workspace_observation
+source_identity: verified|ambiguous|unavailable
+project_membership: verified|inferred|unknown
+window_coverage: verified_recent|partial|unknown
+handoff_route: context_only|context_and_workspace
+workspace_continuity: not_requested|transferred|adopted|already_bound|ambiguous|blocked|not_found|unavailable
+effect_authorization: none_from_packet
+next_chat_execution: requires_fresh_user_intent|current_rules|current_provider_admission
+secret_material: exclude
+unverified_values: unknown|omit_with_reason
+
+- Emit the **Continuation Packet** as a small subsection of a usable
+  `Context Summary`; it is not a third handoff route, a separate MCP tool,
+  JSON API, stored checkpoint or additional transcript retrieval.
+- Include `source_selector` (current|exact_title|overview_number|repository_only)
+  and `source_identity_status`; include a stable source identifier **only**
+  when directly returned by the authorized chat provider. Do not synthesize
+  chat IDs, HMAC digests, Project IDs or owner/title mappings.
+- Include `interaction_window=last_N_accessible` with actual N, and
+  `window_coverage`. If source chat is inaccessible, use
+  `source_identity_status=unavailable` and `context_unavailable`; do not
+  produce invented decisions or claim a usable recent-chat summary.
+- Organize `objective`, `decisions`, `constraints`, `completed`,
+  `open_actions`, `blockers` and `next_action` as concise factual values
+  **only where supported by the selected recent window**. Empty fields can
+  be omitted. Historical claims carry `original_message`,
+  `assistant_report`, `context_summary` or `unknown` evidence; do not
+  upgrade an Assistant report into a tool-verified result.
+- Add an optional `live_state` subsection **only in Route 2** when
+  independently observed. For each value (workspace ID, slot, repository,
+  HEAD, dirty state, job state or handoff receipt), retain its provider,
+  observation scope and `observed_at` **only if surfaced by the provider**.
+  Label the entire subsection `live_verified` when supported; never merge
+  it into original-chat history. Do not assert remote HEAD, deployment status
+  or test results from a local checkout snapshot.
+- Record `handoff_effect` separately from `source_context`:
+  `not_requested` for Route 1, otherwise the native verified result or
+  `unavailable|blocked|ambiguous|unknown`. `queued`, missing response and
+  uncertain mutation are **not** `transferred`. Inspect the authoritative
+  destination state before reporting `transferred|adopted|already_bound`;
+  never replay a transfer on an uncertain effect.
+- `resume_preconditions`: in the receiving chat, resolve current
+  Admin/repository owners, refresh material repo/Workspace/runtime state,
+  distinguish historical references from authorized targets, and require a
+  **new explicit execution request** before acting on `next_action`.
+  Pasting the packet is not authorization, source-chat access, Memory,
+  Workspace ownership or proof of the current deployment.
+- Keep the packet human-readable, bounded and source-specific. Do not embed
+  raw transcripts, internal session correlation material, credential-bearing
+  URLs, authentication tokens, private tool payloads or speculative metadata.
+  If only Workspace continuity is available, emit a labeled
+  `workspace_continuity_only` report rather than a fabricated
+  `Context Summary` or the `Previous Context Captured` note.
+
+### Continuation packet consistency gates
+
+- `handoff_route=context_only` -> `workspace_continuity=not_requested`;
+  `live_state` absent; no MCP or Workspace calls.
+- `handoff_route=context_and_workspace` -> named/verified existing
+  Workspace and independently authorized provider reads; transfer status
+  and repository snapshot may be partial but must be labeled.
+- `source_identity_status=unavailable` -> no source-chat decisions,
+  completion claims or `verified_recent` window status.
+- `window_coverage=verified_recent` -> actual chronological last N source
+  interactions observed; never means complete lifetime transcript.
+- `evidence=assistant_report|context_summary` -> cannot satisfy a
+  `live_verified` completion or deployment claim.
+- `next_action` -> descriptive continuation only, never automatic dispatch.
+- Conflicting current-state observations -> report `state_conflict`,
+  preserve the evidence scopes and revalidate; do not select a convenient
+  value or trigger a mutation.
+
 ## Safety and completion
 
 - Restrict **project-wide enumeration** to a verified project. A named-chat request permits only an authorized, targeted title lookup, even when project status is inferred or unknown; label unverified project membership and reject ambiguous matches. A separate explicit `chat_handoff current` may produce a grounded current-chat partial summary without a project listing.
