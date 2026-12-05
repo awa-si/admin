@@ -106,6 +106,8 @@ With no selected source, `chat handoff` requests an authoritative project-chat o
 
 An unavailable project-chat listing is not an empty listing. A generated Context Summary is not proof of chat creation, persistence, slot transfer, or adoption.
 
+The [handoff continuation packet](workflow/chat-handoff.md#continuation-packet--machine-readable-and-non-authorizing) exposes bounded, machine-readable provenance fields for verified source identity, recent-window coverage, historical claims, independently observed Workspace state, native transfer status, and a non-authorizing next action. Receiving chats must refresh applicable rules and material live state; the packet itself grants no execution, persistence, or access.
+
 ## Provider routing
 
 [`workflow.md` — `routing_decision_order`](workflow.md) selects the permitted route. [`workflow/github.md`](workflow/github.md) classifies remote committed refs versus local Workspace state. For an admitted AWA MCP route, [`workflow/mcp.md`](workflow/mcp.md) dispatches remote reads through `github_exec` and authorized local worktree operations through `workspace_exec`; the [AWA MCP GitHub contract](https://github.com/awa-si/awa/blob/main/mcp/github/contract.md) owns operation schemas.
