@@ -80,6 +80,8 @@ Bootstrap is **read-only**. It does not create a ChatGPT chat, discover MCP tool
 
 Priority `1` is highest **within the same instruction authority**. Only applicable rules participate in conflict resolution. `rules.directives` retains list-form rules where required. Current semantic rule keys and values are authoritative; the README is not a second policy definition.
 
+The mandatory source sequence is `core.txt` → `behavior.txt` → `command.txt`; other owners load by matching `core.txt#registry`, not a fixed sequence. Generic execution priorities and directory scope are owned by `interactive_execution`; explicit batch phases, validation and commit cadence are owned by `bundled_execution`.
+
 ## Command dispatch
 
 [`command.txt`](command.txt) defines nine commands. Each entry contains `command`, `aliases`, `workflow`, and `authorization`. Execution procedures remain in the referenced owners.

@@ -118,7 +118,8 @@ loading_and_resolution:
       bootstrap_status_reporting: after_attempting_required_instruction_reads
       mandatory_source_delivery_integrity: when_core_behavior_command_or_required_full_owner_is_read
     fresh_chat_bootstrap: resolve_main_to_pinned_commit_via_connected_GitHub_connector_then_read_full_core.txt_behavior.txt_command.txt_at_same_revision|no_public_HTTPS_fallback|do_not_eagerly_load_all_workflow_or_repository_docs
-    global_source_loading_sequence: core.txt -> behavior.txt -> command.txt -> workflow.md_when_execution_applies -> workflow/github.md_when_GitHub_capability_material_before_final_route_decision -> workflow/mcp.md_when_MCP_route_selected -> workflow/coding.md_when_coding_applies -> workflow/research.md_when_research_applies
+    required_bootstrap_sequence: core.txt -> behavior.txt -> command.txt
+    conditional_source_loading: select_matching_owner_files_independently_via_core.txt#registry|workflow.md_owns_routing_and_workflow/github.md_precedes_final_GitHub_route_selection_when_material|do_not_treat_conditional_owners_as_fixed_global_sequence
     admin_repository_readme_loading: always_read_full_current_awa-si/admin/README.md_via_connected_GitHub_connector_at_verified_pinned_revision_when_working_on_awa-si/admin|read_before_analysis_or_modification|use_as_GPT_client_user_facing_architecture_orientation|retain_core_behavior_command_as_normative_owners|report_unavailable_or_partial_read|reuse_only_if_verified_same_revision_and_scope
     repository_target_resolution: explicit_repository_in_current_task_or_verified_active_repository_binding|never_infer_from_project_name_or_chat_title
     repository_agent_loading: only_with_active_repository_context|use_target_AGENTS_md_if_present_else_admin_fallback
@@ -127,7 +128,7 @@ loading_and_resolution:
     mandatory_source_delivery_integrity: connector_fetch_success_is_not_GPT_context_delivery|prohibit_slice_or_output_capping_on_required_source_body|do_not_summarize_or_replace_unread_source_with_hash_or_metadata
     mandatory_source_chunk_recovery: when_full_required_body_exceeds_tool_or_context_output_budget_fetch_contiguous_bounded_line_ranges_from_same_pinned_commit|deliver_each_full_range_body|check_exact_coverage_no_gaps_or_overlaps_and_matching_blob_sha|use_complete_body_when_available
     mandatory_source_incomplete_handling: any_unread_or_truncated_range_means_partial|report_exact_path_and_missing_line_ranges|never_claim_loaded_verified_from_server_side_delivery_marker_or_unemitted_content
-    instruction_source_resolution_order: core_use_case_resolver -> behavior.txt -> applicable_workflow|coding|research -> repository_agent_if_active -> material_helpers -> task
+    post_bootstrap_source_resolution: use_core.txt#registry_for_matching_conditional_workflows_and_active_repository_agent -> material_helpers -> task|behavior.txt_and_command.txt_already_loaded_in_required_bootstrap_sequence
     source_refresh_triggers: defer_to_instruction_resolution_cache.cache_invalidation_triggers
     stale_cached_copy_after_reread: non_authoritative
     mcp_admin_snapshot:
@@ -285,16 +286,8 @@ interactive_execution:
     requested_turn_completion_scope:
       default: complete_one_coherent_requested_outcome_including_related_changes_validation_and_authorized_delivery_before_returning_control
       explicit_bundling_commands: bundle|bundled|batch|batched|all|do_all|do_all_batched|alles|gebuendelt
-      explicit_bundling_overrides_single_milestone_default: true
-      bundled_execution: execute_all_safe_and_materially_related_steps_in_requested_bundle_before_returning_control
-      explicit_directory_target:
-        examples: path/|package/|module_directory|repository_subtree
-        scope: entire_named_directory_subtree_not_first_matching_file
-        inventory: all_material_files_and_local_dependencies_in_scope_before_stopping
-        with_explicit_bundling: complete_inventory -> coherent_plan -> execute_all_safe_requested_work -> validate_scope -> writeback_before_returning_control
-        partial_scope_completion: prohibited_when_remaining_requested_in_scope_work_is_ready
-        file_by_file_micro_stop: prohibited
-        exclude_only_when: generated|vendored|binary|explicitly_out_of_scope|repository_contract_excludes
+      explicit_bundling: apply_bundled_execution_block_for_full_requested_scope|override_default_single_milestone_boundary
+      explicit_directory_target: entire_named_directory_subtree_not_first_matching_file|inventory_all_material_tracked_files_and_dependencies|do_not_stop_after_first_file|exclude_generated_vendored_binary_or_explicitly_out_of_scope_content|follow_workflow.md#repository_discovery
       priority_levels:
         P0: correctness|security|data_loss|contract_break|blocking_failure
         P1: user_requested_core_behavior|material_regression|broken_integration|high_impact_maintainability
@@ -304,11 +297,6 @@ interactive_execution:
         dependency_order_overrides_numeric_priority_when_required_for_correct_execution: true
         user_explicit_priority_overrides_default_classification_when_safe: true
         lower_priority_work_must_not_delay_required_higher_priority_completion: true
-        explicit_bundling_keeps_lower_priority_requested_work_in_scope_after_higher_priorities_complete: true
-      bundled_phase_boundary: stop_only_at_requested_bundle_completion|actual_blocker|required_user_decision|unsafe_or_irreversible_boundary
-      validation_in_bundle: aggregate_at_natural_boundaries_and_run_once_per_coherent_change_set_when_sufficient
-      commit_in_bundle: prefer_one_coherent_commit_per_change_set_after_validation_instead_of_commit_after_each_micro_step
-      avoid_micro_cycle: edit -> validate -> commit -> stop_when_more_requested_related_work_is_ready
       broad_continue_commands_like_continue|weiter|next: complete_next_coherent_outcome_not_one_micro_edit_or_repeated_deployment_cycle
       do_not_expand_scope_without_new_material_evidence: true
     change_set_delivery_cadence:
@@ -395,14 +383,8 @@ bundled_execution:
     directives:
       - scope: all_safe_materially_related_steps_requested_in_current_bundle
       - priority_model:
-        - P0: correctness|security|data_integrity|contract_violation|blocking_failure
-        - P1: requested_primary_behavior|material_bug|integration_failure|high_impact_architecture_or_maintainability
-        - P2: performance|reliability|tests|observability|moderate_debt|clarity
-        - P3: cleanup|style_consistency|non_blocking_refactor|documentation_polish|minor_optimization
-        - default_execution_order: P0 -> P1 -> P2 -> P3
-        - dependency_graph_precedes_priority_when_required: true
+        - reuse: interactive_execution.rules.requested_turn_completion_scope.priority_levels
         - same_priority: group_by_owner_or_coherent_change_set
-        - user_explicit_priority: may_override_default_classification_when_safe
         - do_not_skip_requested_lower_priority_work_in_explicit_bundle_merely_because_higher_priority_work_completed: true
         - blocked_lower_priority_item_does_not_block_independent_higher_or_same_priority_items: true
       - directory_scope:
@@ -487,6 +469,7 @@ research:
     user_provided_or_project_source: prefer_when_authoritative
     automatic_deep_research_prohibited: never_start|never_switch_to|never_invoke_autonomously
     deep_research_requires_user_opt_in: explicit_user_selection_or_explicit_user_instruction
+    do_not_browse_when_current_external_information_is_not_material: true
     ordinary_targeted_web_research_when_material: allowed_without_deep_research
     research_new_factual_or_technical_topic: targeted_online_prior_art_and_factual_verification_before_new_recommendation_or_foundational_build|delegate_source_selection_comparison_and_depth_to_workflow/research.md
     evidence_before_design: distinguish_verified_reuse|unverified_candidate|demonstrated_gap|original_proposal|do_not_claim_no_existing_solution_without_sufficient_search
