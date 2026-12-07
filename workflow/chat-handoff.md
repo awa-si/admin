@@ -119,7 +119,7 @@ consent. Do not retry unknown mutations blindly.
 | Current chat owns requested slots | `already_bound`; stop without transfer |
 | Different chat owns slots | `current_chat_not_bound`; report exact source group and fresh approval required |
 | Source ambiguous | `ambiguous`; request explicit selection |
-| Unreserved eligible primary slot | Adoption only with explicit approval and native admission |
+| Unreserved eligible primary slot | `blocked` until approved; `workspace_next_action` requests or performs separately admitted adoption |
 | Active or uncertain jobs | `blocked`; report native blocker; no automatic recovery mutation |
 | Accepted transfer, destination unverified | `verification_pending`; inspect destination read-only |
 | Destination verification passed | `transferred` or `adopted`; no replay |
