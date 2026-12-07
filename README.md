@@ -106,7 +106,7 @@ The complete session-slot lifecycle for an existing Workspace, from
 current-chat `session.resolve` and source-group selection through native-job
 quiescence, separately approved recovery, atomic transfer and **per-slot**
 destination verification, is routed by
-[`workflow/mcp.md`](workflow/mcp.md#workspace_chat_session_handoff_lifecycle)
+[`workflow/mcp.md`](workflow/mcp.md)
 to the [Workspace handoff lifecycle](https://github.com/awa-si/awa/blob/main/mcp/workspace/workflow/session.md#end-to-end-workspace-chatsession-handoff-lifecycle).
 The explicit `chat handoff ... ws` command follows
 [`workflow/chat-handoff.md`](workflow/chat-handoff.md#route-2-lifecycle-gates-blocked-transfer-and-next-action).
