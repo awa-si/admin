@@ -10,7 +10,7 @@ side_effects: default_read_only|explicit_workspace_mode_may_transfer_single_owne
 
 ## Purpose and invocation
 
-- Input: `chat handoff [CHAT_NAME|list|current|OVERVIEW_NUMBER|chat=CHAT_NAME|ws=REPOSITORY|workspace=REPOSITORY] [workspace|ws]`; `chat_handoff` is an equivalent alias. A `chat=` selector chooses an exact source-chat title; `ws=` and `workspace=` select an existing repository-backed Workspace. Accept `ws` as a short alias of the explicit `workspace` suffix. With no source (or `list`), attempt a **Project Chat Overview**; `current` selects the invoking chat, and an explicit title or grounded overview number selects a source. A named-chat request is a **targeted lookup**, not a requirement to enumerate every project chat first.
+- Input: `chat handoff [CHAT_NAME|list|current|OVERVIEW_NUMBER|chat=CHAT_NAME|ws=REPOSITORY|workspace=REPOSITORY] [workspace|ws]`; `chat_handoff` is an equivalent alias. A `chat=` selector chooses an exact source-chat title; `ws=` and `workspace=` select an existing repository-backed Workspace. Accept `ws` as a short alias of the explicit `workspace` suffix. With no source (or `list`) **and no explicit repository selector**, attempt a **Project Chat Overview**; `ws=REPOSITORY` instead selects direct Workspace continuity, and `current` selects the invoking chat, and an explicit title or grounded overview number selects a source. A named-chat request is a **targeted lookup**, not a requirement to enumerate every project chat first.
 - Select exactly one route: **Route 1 — Context only** by default; **Route 2 — Context + Workspace including slots** only when `workspace` or `ws` is explicitly supplied. Route 1 performs bounded source-chat retrieval. Route 2 treats source-chat retrieval and Workspace continuity as **independent best-effort phases**: an unavailable source transcript must not block an independently authorized Workspace check, and Workspace unavailability must not block an accessible Context Summary.
 - Load this complete file **only** on the explicit `chat_handoff` command. Do not load it for ordinary discussion, implicit continuation, research, GitHub work, workspace selection, or an unrelated session operation.
 - Produce a **short Context Summary based only on the last 5–10 accessible source-chat interactions**, ready for reuse. Do not create/open/populate the receiving chat or execute its unfinished tasks. Route 2 may transfer server-side slot reservations under independent authorization, preserving existing checkout and jobs.
@@ -129,6 +129,19 @@ repository. Technical owner:
 - **Avoid redundant work:** No repeated candidate discovery after `already_bound`; no automatic cross-chat retransfer, forced job cleanup, Git fetch, full repository map, or three-commit history for the minimal handoff. Reconcile uncertain transfer effects read-only before any possible retry.
 - **Response invariant:** Provide `chat_context_status`, `workspace_continuity_status`, actual evidence/coverage and one state-derived `next_action`; neither phase downgrades a verified result from the other.
 
+### Regression decision cases — GPT behavior contract
+
+| Input and observed evidence | Required behavior | Forbidden behavior |
+| --- | --- | --- |
+| `chat handoff`, no selected source | Attempt available project-scoped overview; report listing unavailable if unsupported | Invent chats or silently transfer slots |
+| `chat handoff ws=owner/repo`, exact Workspace located, destination owns selected slots | Verify `session.resolve` and return `already_bound`; report `context_unavailable` separately if no source transcript | List all project chats, scan candidates or retransfer |
+| `chat handoff ws=owner/repo`, destination not bound, one foreign group | Report current source/scope and transfer authorization; call handoff only if explicitly approved and provider-admitted | Assume older handoff report proves current ownership or auto-steal |
+| `chat handoff ws=owner/repo`, predecessor already transferred to a *different* chat | Report `current_chat_not_bound`, identify current source without mutation | Repeat a previous transfer without fresh approval |
+| `chat handoff chat=EXACT_TITLE ws=owner/repo`, chat provider unavailable | Report `context_unavailable`; independently complete admitted Workspace assessment | Stall on project listing before Workspace assessment |
+| Context retrieved, Workspace provider denied | Publish usable Context Summary and Workspace `blocked` / `unavailable` separately | Withhold chat summary because transfer failed |
+| Transfer accepted, optional Git history unreadable | Verify requested destination slots; report verified transfer and `repository_snapshot_unavailable` | Downgrade transfer or repeat it for missing Git history |
+| Transfer response lost or conflicting | Read-only destination verification, status `verification_pending` until evidence sufficient | Blind second handoff or forced archive |
+
 ### Route 2 lifecycle gates, blocked transfer, and next action
 
 The Workspace phase follows the current
@@ -200,9 +213,9 @@ route, including MCP self-update. No prepare/accept handshake, bearer token,
 signed assertion or external ChatGPT identity bridge participates in the
 normal Workspace handoff.
 
-## Project Chat Overview — first step
+## Project Chat Overview — first step only when no explicit target
 
-1. Determine whether a trustworthy, authorized **project-scoped conversation listing** is actually available. List every chat returned within the confirmed current project. Follow pagination where supported; do not infer entries from Memory, summaries or unrelated project context.
+1. Only for a request without an explicit source-chat or `ws=REPOSITORY` target, determine whether a trustworthy, authorized **project-scoped conversation listing** is actually available. List every chat returned within the confirmed current project. Follow pagination where supported; do not infer entries from Memory, summaries or unrelated project context.
 2. Show a compact **Project Chat Overview** with stable-for-this-response ordinal references, titles and relevant last activity dates **only when verified**. Make the list easy to select by `chat_handoff <number>` or `chat_handoff <CHAT_NAME>`. Never fabricate titles, counts or dates.
 3. Mark completeness as `complete_verified` **only** if the listing provider confirms exhaustive results (including all pages). Otherwise mark `partial` and state that the overview contains only discoverable chats, not necessarily all project chats.
 4. If a successfully completed authoritative project listing returns zero chats, display the exact result **`Nothing found`** and no fabricated entries. If there is no supported listing capability, authorization fails or a listing is incomplete, report **`Project chat listing unavailable`** or **`Partial results`**, not `Nothing found`. Absence of results in Memory or targeted search is not proof the project has no chats.
@@ -353,4 +366,4 @@ unverified_values: unknown|omit_with_reason
 - Restrict **project-wide enumeration** to a verified project. A named-chat request permits only an authorized, targeted title lookup, even when project status is inferred or unknown; label unverified project membership and reject ambiguous matches. A separate explicit `chat_handoff current` may produce a grounded current-chat partial summary without a project listing.
 - If access is partial, deliver a labeled partial summary and state the missing details.
 - Exclude secrets, bearer tokens, authentication material and unnecessary private content.
-- An overview displays **Project Chat Overview** and stops for a source selection. Route 1 ends with a **recent 5–10-interaction Context Summary** and **Previous Context Captured** (or a truthful blocker). Route 2 adds separately verified Workspace/slot continuity status even when source-chat retrieval is blocked, provided the exact Workspace and provider admission are independently verified. Neither route implies destination-chat persistence, job replay or deployment.
+- An overview displays **Project Chat Overview** and stops for a source selection only when that overview was actually requested; explicit `ws=REPOSITORY` bypasses this stage. Route 1 ends with a **recent 5–10-interaction Context Summary** and **Previous Context Captured** (or a truthful blocker). Route 2 adds separately verified Workspace/slot continuity status even when source-chat retrieval is blocked, provided the exact Workspace and provider admission are independently verified. Neither route implies destination-chat persistence, job replay or deployment.
