@@ -122,6 +122,44 @@ repository. Technical owner:
    cross-Workspace transfer. Do not start jobs, re-import repositories, clean
    worktrees, restart services or replay unfinished tasks.
 
+### Route 2 lifecycle gates, blocked transfer, and next action
+
+The Workspace phase follows the current
+[`workflow/mcp.md` handoff lifecycle](mcp.md) and the canonical
+[Workspace session lifecycle](https://github.com/awa-si/awa/blob/main/mcp/workspace/workflow/session.md#end-to-end-workspace-chatsession-handoff-lifecycle).
+This is a routing reference, not a second implementation or transfer
+authority. Do **not** enter this phase for Route 1 context-only handoff.
+
+- **Preflight:** Resolve the current chat's reservation first. Verify exact
+  Workspace/repository identity, source group, scope (all source-owned slots
+  unless explicitly selecting one), approval, and live provider admission.
+  `already_bound` ends without another mutation. Multiple source groups
+  need explicit source selection. A genuinely unreserved imported primary
+  slot uses the distinct approved adoption operation, not a fabricated owner.
+- **Pending native job:** `SESSION_HANDOFF_PENDING` stops slot transfer.
+  Surface the validated blocker job IDs; inspect the current deployment and
+  [controlled native recovery](https://github.com/awa-si/awa/blob/main/mcp/workspace/workflow/recovery.md#controlled-successor-chat-recovery-gpt-operator-procedure).
+  `container_identity_missing` after force-reconciliation does not mean
+  completion. Consider the separately approved administrative archive for
+  historical unknown jobs when the live provider supports and verifies it.
+  `force=true` on reconciliation and approval of handoff do **not** approve
+  archival. Never delete job records or private worktrees as a shortcut.
+- **After archive:** Only a provider-confirmed `archived_unknown` closes
+  that historical blocker administratively; it is not success of the original
+  execution. Recheck all other unfinished jobs and refresh the source
+  reservation snapshot before any separately authorized handoff.
+- **Verify:** After accepted transfer, check `session.resolve` for **each**
+  expected repository, plus admitted Workspace context/slot and Git state.
+  If a reply is lost, perform read-only destination verification **before**
+  considering any repeated mutation. Transfer is complete only when all
+  requested slot owners are independently verified.
+- **Report:** Distinguish `already_bound`, `transferred`, `adopted`,
+  `blocked`, `ambiguous`, and `unverified`. Include the actual provider
+  result, retained slot/repository state, and exactly one concrete
+  `next_action` with outstanding approval or native evidence. If no safe
+  follow-up is available, state the blocker rather than proposing a force
+  workaround. Chat context availability remains a separate result.
+
 ### Workspace repository snapshot — Route 2 only
 
 - If the selected, **currently verified and authorized** Workspace contains one
