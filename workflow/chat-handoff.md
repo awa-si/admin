@@ -56,129 +56,86 @@ side_effects: default_read_only|explicit_workspace_mode_may_transfer_single_owne
 
 ## Route 2 — Context + Workspace (including slots)
 
-1. Resolve the explicitly selected source-chat window when independently accessible; otherwise mark `context_unavailable` and continue the separately authorized Workspace phase without a chat-listing dependency.
-   If the selected source chat is inaccessible, report `context_unavailable`;
-   the independently authorized Workspace phase may still proceed **only**
-   with an exact, currently verified Workspace ID and live provider evidence.
-   Do not invent transcript content or treat historical context as an MCP
-   access credential.
-2. Resolve an exact existing Workspace ID from grounded recent context,
-   explicit user-supplied identity or current provider evidence. Verify it
-   through the live Workspace provider before transfer; a historical ID is
-   a locator, not permission or proof of current ownership. Do not invent
-   a mapping from ChatGPT title to the AWA correlation digest. The
-   destination is the invoking MCP conversation.
-3. **Check destination first.** Call `session.resolve` for the exact selected repository(s). When the requested bindings are verified in the current chat, report `already_bound` and **do not** call `session.handoff` or `session.handoff_candidates`. When a transfer remains necessary, inspect `session.handoff_candidates` and the live transfer schema, establish the exact source and slot scope, and require explicit transfer approval before calling `session.handoff` once. The single-owner MCP can resolve a unique foreign source only within its provider checks.
-   If multiple sources are present, use an exact independently grounded
-   `source_conversation_id` selector; never guess from title or recency.
-   If the old chat is inaccessible or has reached the ChatGPT context limit,
-   use `workspace_exec(operation="session.handoff_candidates",
-   payload={"workspace_id":"EXISTING"})` to obtain read-only slot-owner groups.
-   Report each candidate's `source_slot`, `source_ref`, slots and repositories
-   without claiming it corresponds to a ChatGPT title. If exactly one
-   authoritative source group exists, the explicitly requested `workspace`
-   or `ws` handoff may use that unique group, subject to live provider
-   admission. If multiple source groups remain, request selection of
-   one group and transfer only with `session.handoff` using `approved=true`,
-   the selected `source_slot` and matching `source_ref`. The pair prevents
-   switching to a different source owner if a slot is reassigned. Source title
-   verification is not supplied by a slot candidate; preserve that uncertainty.
-**Unreserved imported slot (same Route 2, not a legacy transfer):** If the
-requested Workspace has an imported repository but
-`session.handoff_candidates` has no source groups, distinguish a current-chat
-reservation (`current_slots` nonempty) from an unreserved slot (registry has
-no `session_slots` reservations). Do not invent a source conversation or
-call `session.handoff` with fabricated selectors. Only when exactly one
-imported repository is bound to the sole primary slot, explicit `workspace`
-suffix requests continuity, and the provider independently admits the
-operation, use the separately registered
-`workspace_exec(operation="session.adopt_unreserved", payload={
-"workspace_id": "EXISTING", "repository": "owner/repo",
-"expected_head": "FULL_VERIFIED_HEAD", "approved": true})`.
-Read the current live operation schema and Git HEAD first. This opt-in,
-atomic **reservation**, unlike a handoff, transfers no source-chat slots;
-preserve the existing worktree, dirty changes, jobs, and environment. Verify
-`session.resolve` from the current chat and live Workspace repository
-context before reporting `adopted` or `already_bound`. Existing foreign
-reservations, multiple slots, active jobs, mismatched repository/HEAD,
-uncertain authorization or missing provider capability must fail closed.
-Never claim source-chat identity or recovered transcript from an unreserved
-repository. Technical owner:
-`awa-si/awa:mcp/workspace/workflow/session.md`.
+Treat **chat context** and **Workspace continuity** as independent outcomes.
+Retrieve up to the latest 5–10 accessible source-chat interactions when an
+authorized chat provider can supply them; otherwise mark `context_unavailable`.
+An explicit `ws=REPOSITORY` bypasses the Project Chat Overview. A usable
+Context Summary is not blocked by Workspace denial; live Workspace continuity
+can be reported as `workspace_continuity_only` without fabricating a summary.
 
-4. Only when transfer or adoption is actually needed and explicitly approved, the backend uses existing MCP gateway authentication and provider admission; no additional handoff-specific environment switch is required. `session.handoff` transfers **all reservations of the selected source owner within this one Workspace by default**, or **only the explicitly requested `transfer_slot`** when provided and admitted. `session.adopt_unreserved` claims only the eligible unreserved primary slot and is not a source-owner transfer. The backend verifies live Git bindings and performs its selected reservation change atomically. Existing destination slots, unselected source slots, worktrees, dirty state, jobs and environment are preserved.
-5. Verify all **selected** destination slot reservations and the native Workspace receipt. For `transfer_slot=N` verify that single slot and preservation of other source slots when readable; for an all-slots transfer verify each slot in the returned source snapshot. `session.resolve` and admitted lightweight slot/context reads are the critical checks; detailed Git history is not. Report `transferred|adopted|already_bound|ambiguous|blocked|not_found`
-   without claiming success from an unavailable or unverified provider.
-   A different source-chat owner or shared MCP ingress must fail closed.
-6. The transfer covers **one Workspace per call**; it is not an atomic
-   cross-Workspace transfer. Do not start jobs, re-import repositories, clean
-   worktrees, restart services or replay unfinished tasks.
+### One canonical Workspace decision sequence
 
-### Fast completion and non-blocking handoff states
+1. **Identify.** Resolve one exact existing Workspace ID and repository
+   identity through current provider evidence. Historical IDs, registry entries,
+   chat labels and Project names are not ownership or permission. The
+   destination comes from the authenticated current MCP request; never guess a
+   source digest. Inspect live operation schema and provider admission.
+2. **Reuse.** Call `session.resolve` for each requested repository.
+   If the current chat already owns every selected slot, verify their current
+   bindings and return `already_bound`; do not call candidates or handoff.
+3. **Select source only if needed.** Use `session.handoff_candidates`.
+   A unique foreign group can be selected using its current snapshot; multiple
+   groups require explicit source selection by returned `source_slot` plus
+   exact `source_ref`, or an independently verified
+   `source_conversation_id`. Neither chat title nor recency proves owner.
+   Ambiguous or changed source snapshots block the transfer.
+4. **No source reservations.** Only for one imported repository in an
+   unreserved primary slot, inspect exact local full Git HEAD and consider
+   separately approved `session.adopt_unreserved` with `expected_head`.
+   This reserves a slot without transferring a foreign owner. Existing
+   reservations, multiple slots, live jobs, HEAD mismatch and missing
+   permission fail closed; never invent a source.
+5. **Authorize exact scope.** Current explicit consent and provider admission
+   are required. `session.handoff` transfers **all selected source-owned
+   slots in one Workspace** by default. Explicit `transfer_slot=N` limits
+   the effect to **slot N**. Source selection or an earlier transfer report
+   is not approval; unrelated source slots, destination bindings, checkout
+   files, dirty state and private worktrees remain unchanged.
+6. **Execute once, after native quiescence.** The provider checks live Git
+   bindings, lifecycle locks and unfinished durable job receipts.
+   `SESSION_HANDOFF_PENDING` stops transfer; follow the separately governed
+   [native recovery procedure](https://github.com/awa-si/awa/blob/main/mcp/workspace/workflow/recovery.md#controlled-successor-chat-recovery-gpt-operator-procedure).
+   `container_identity_missing` is not terminal completion. `exec_archive`
+   requires independent per-job approval and native absence verification;
+   `archived_unknown` neither proves job success nor transfers slots.
+   Refresh source groups after resolving all blockers.
+7. **Verify and stop.** After a transfer/adoption receipt, run
+   `session.resolve` for each selected repository and read admitted slot
+   context. For an all-slots transfer verify each slot; for
+   `transfer_slot=N`, verify N and preservation of other source slots when
+   readable. An accepted or missing response is not proof: inspect destination
+   read-only before contemplating retry. Report observed state and
+   `workspace_next_action`. Detailed Git history is optional follow-up.
 
-- **Context already available:** Emit the bounded Context Summary without waiting for Workspace scanning or repository history. If Workspace checks are also requested, report their status separately even when blocked or unavailable.
-- **Workspace already transferred:** Only a fresh `session.resolve` for each requested repository and admitted current-chat slot identity can establish `already_bound`. End the Workspace mutation path there. A historical transfer receipt without current destination confirmation is `verification_pending`, not authority to transfer again.
-- **Prior transfer to another chat:** If current-chat binding is absent, do not overwrite or retake reservations based on the statement "already handed over". Report `current_chat_not_bound` with the exact source-group observation and required authorization, without replay.
-- **No source transcript:** For an explicit `ws=REPOSITORY` request, provide `workspace_continuity_only` from admitted provider evidence when possible. A missing project listing or source chat does not block this result, and it must not be presented as a fabricated Context Summary.
-- **No Workspace access:** A usable source-chat Context Summary still completes independently. Report the Workspace phase as `unavailable` or `blocked` with one safe `next_action`.
-- **Avoid redundant work:** No repeated candidate discovery after `already_bound`; no automatic cross-chat retransfer, forced job cleanup, Git fetch, full repository map, or three-commit history for the minimal handoff. Reconcile uncertain transfer effects read-only before any possible retry.
-- **Response invariant:** Provide `chat_context_status`, `workspace_continuity_status`, actual evidence/coverage, and one live state-derived `workspace_next_action` when Workspace continuity is requested; keep any source-chat `historical_next_action` separate. Neither phase downgrades a verified result from the other.
+**Boundaries:** One Workspace per transfer. No implicit jobs, repository
+imports, branch changes, cleanup, service restart, checkpoint replay or
+cross-chat retransfer. A generic `use repo ws` request is not transfer
+consent. Do not retry unknown mutations blindly.
 
-### Regression decision cases — GPT behavior contract
+### State decisions
 
-| Input and observed evidence | Required behavior | Forbidden behavior |
-| --- | --- | --- |
-| `chat handoff`, no selected source | Attempt available project-scoped overview; report listing unavailable if unsupported | Invent chats or silently transfer slots |
-| `chat handoff ws=owner/repo`, exact Workspace located, destination owns selected slots | Verify `session.resolve` and return `already_bound`; report `context_unavailable` separately if no source transcript | List all project chats, scan candidates or retransfer |
-| `chat handoff ws=owner/repo`, destination not bound, one foreign group | Report current source/scope and transfer authorization; call handoff only if explicitly approved and provider-admitted | Assume older handoff report proves current ownership or auto-steal |
-| `chat handoff ws=owner/repo`, predecessor already transferred to a *different* chat | Report `current_chat_not_bound`, identify current source without mutation | Repeat a previous transfer without fresh approval |
-| `chat handoff chat=EXACT_TITLE ws=owner/repo`, chat provider unavailable | Report `context_unavailable`; independently complete admitted Workspace assessment | Stall on project listing before Workspace assessment |
-| Context retrieved, Workspace provider denied | Publish usable Context Summary and Workspace `blocked` / `unavailable` separately | Withhold chat summary because transfer failed |
-| Transfer accepted, optional Git history unreadable | Verify requested destination slots; report verified transfer and `repository_snapshot_unavailable` | Downgrade transfer or repeat it for missing Git history |
-| Transfer response lost or conflicting | Read-only destination verification, status `verification_pending` until evidence sufficient | Blind second handoff or forced archive |
+| Evidence | Status and next action |
+| --- | --- |
+| Current chat owns requested slots | `already_bound`; stop without transfer |
+| Different chat owns slots | `current_chat_not_bound`; report exact source group and fresh approval required |
+| Source ambiguous | `ambiguous`; request explicit selection |
+| Unreserved eligible primary slot | Adoption only with explicit approval and native admission |
+| Active or uncertain jobs | `blocked`; report native blocker; no automatic recovery mutation |
+| Accepted transfer, destination unverified | `verification_pending`; inspect destination read-only |
+| Destination verification passed | `transferred` or `adopted`; no replay |
+| No source transcript, Workspace available | `workspace_continuity_only`; no invented Context Summary |
+| Source transcript available, Workspace denied | Publish Context Summary; Workspace `blocked` or `unavailable` separately |
 
-### Route 2 lifecycle gates, blocked transfer, and next action
-
-The Workspace phase follows the current
-[`workflow/mcp.md` handoff lifecycle](mcp.md) and the canonical
-[Workspace session lifecycle](https://github.com/awa-si/awa/blob/main/mcp/workspace/workflow/session.md#end-to-end-workspace-chatsession-handoff-lifecycle).
-This is a routing reference, not a second implementation or transfer
-authority. Do **not** enter this phase for Route 1 context-only handoff.
-
-- **Preflight:** Resolve the current chat's reservation first. Verify exact
-  Workspace/repository identity, source group, scope (all source-owned slots
-  unless explicitly selecting one), approval, and live provider admission.
-  `already_bound` ends without another mutation. Multiple source groups
-  need explicit source selection. A genuinely unreserved imported primary
-  slot uses the distinct approved adoption operation, not a fabricated owner.
-- **Pending native job:** `SESSION_HANDOFF_PENDING` stops slot transfer.
-  Surface the validated blocker job IDs; inspect the current deployment and
-  [controlled native recovery](https://github.com/awa-si/awa/blob/main/mcp/workspace/workflow/recovery.md#controlled-successor-chat-recovery-gpt-operator-procedure).
-  `container_identity_missing` after force-reconciliation does not mean
-  completion. Consider the separately approved administrative archive for
-  historical unknown jobs when the live provider supports and verifies it.
-  `force=true` on reconciliation and approval of handoff do **not** approve
-  archival. Never delete job records or private worktrees as a shortcut.
-- **After archive:** Only a provider-confirmed `archived_unknown` closes
-  that historical blocker administratively; it is not success of the original
-  execution. Recheck all other unfinished jobs and refresh the source
-  reservation snapshot before any separately authorized handoff.
-- **Verify:** After accepted transfer, check `session.resolve` for **each**
-  expected repository, plus admitted Workspace context/slot and Git state.
-  If a reply is lost, perform read-only destination verification **before**
-  considering any repeated mutation. Transfer is complete only when all
-  requested slot owners are independently verified.
-- **Report:** Distinguish `already_bound`, `transferred`, `adopted`,
-  `blocked`, `ambiguous`, `verification_pending`, and `unverified`. Include the actual provider
-  result, retained slot/repository state, and exactly one concrete
-  `next_action` with outstanding approval or native evidence. If no safe
-  follow-up is available, state the blocker rather than proposing a force
-  workaround. Chat context availability remains a separate result.
+Report `chat_context_status` and `workspace_continuity_status` independently.
+`historical_next_action` comes only from accessible source-chat interactions;
+`workspace_next_action` comes only from current, admitted provider evidence
+and approval gates. Neither is permission to execute. An optional Git snapshot
+cannot block or downgrade a verified handoff.
 
 ### Workspace repository snapshot — Route 2, optional after continuity decision
 
 - If the selected Workspace is currently verified and authorized, **first finish the slot-continuity decision and its mandatory destination verification**. A detailed checkout snapshot is **optional follow-up enrichment**, not a prerequisite for Context Summary, `already_bound`, adoption, transfer, or reporting a blocked Workspace phase. Do not perform it when no admitted slot is available or the user requests only a concise handoff.
-- For each repository in the verified source/destination slot set, obtain
+- Only when an extended snapshot is requested and separately admitted, for each repository in the verified source/destination slot set, obtain
   repository identity, slot, branch or detached-HEAD status, full local HEAD
   SHA, upstream/tracking reference when configured, and clean/dirty state
   (including uncommitted/untracked changes when the provider exposes them).
@@ -233,7 +190,7 @@ Use `resolve_chat → retrieve_last_5_to_10_interactions → assess_coverage →
 
 1. Identify the selected chat using `current`, the prior overview reference or a targeted search of an explicitly supplied title. Prefer exact title plus stable source identity; a close match requires disambiguation if material. Record project membership only when independently verified; source-chat identification and project membership have different evidence requirements.
 2. Retrieve the most recent accessible original User **and Assistant** turns within the 5–10 interaction window; use direct messages preferentially. A contextual summary may identify missing chronology, but must not contribute substantive claims from outside the window.
-3. Extract only objectives, decisions, constraints, completed work, blockers and next action **that occur or are restated in the selected recent window**; carry repository/document/workspace/job/commit references only when present there. Mark them historical context, not instructions to execute.
+3. Extract only objectives, decisions, constraints, completed work, blockers and historical next action **that occur or are restated in the selected recent window**; carry repository/document/workspace/job/commit references only when present there. Mark them historical context, not instructions to execute.
 4. Separate requests, historical Assistant reports and verified outcomes. Note gaps rather than inventing message IDs, attachments, tool receipts, timestamps or a complete transcript.
 5. Shared context reconstruction is read-only. Route 1 stops after Context Summary; Route 2 proceeds only to the separately authorized Workspace/slot continuity phase described above. Other context retrieval stays within its own access scope.
 
