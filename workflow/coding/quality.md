@@ -20,6 +20,7 @@ quality_gates:
 - format_gate:
   - read_when: formatting_requested|format_gate_required|modified_code_with_format_policy
   - checks: repository_declared_formatter_check|changed_files
+  - code_line_width: 100_characters_max_default_for_new_or_modified_code|prefer_wrap_at_or_before_column_100|apply_to_comments_and_docstrings_when_practical|respect_explicit_repository_formatter_and_linter_contract_when_different|do_not_reformat_unrelated_files
   - autofix: only_within_requested_scope_and_authorized_edit_flow
 - type_gate:
   - read_when: typed_language|type_check_requested|type_sensitive_interface_change|repository_type_gate
