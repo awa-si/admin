@@ -10,10 +10,10 @@ side_effects: default_read_only|explicit_workspace_mode_may_transfer_single_owne
 
 ## Purpose and invocation
 
-- Input: `chat handoff [CHAT_NAME|list|current|OVERVIEW_NUMBER|chat=CHAT_NAME|ws=REPOSITORY|workspace=REPOSITORY] [workspace|ws]`; `chat_handoff` is an equivalent alias. A `chat=` selector chooses an exact source-chat title; `ws=` and `workspace=` select an existing repository-backed Workspace. Accept `ws` as a short alias of the explicit `workspace` suffix. With no source (or `list`) **and no explicit repository selector**, attempt a **Project Chat Overview**; `ws=REPOSITORY` instead selects direct Workspace continuity, and `current` selects the invoking chat, and an explicit title or grounded overview number selects a source. A named-chat request is a **targeted lookup**, not a requirement to enumerate every project chat first.
+- Input: `chat handoff [CHAT_NAME|list|current|OVERVIEW_NUMBER|chat=CHAT_NAME|ws=REPOSITORY|workspace=REPOSITORY] [workspace|ws]`; `chat_handoff` is an equivalent alias. A `chat=` selector chooses an exact source-chat title; `ws=` and `workspace=` select an existing repository-backed Workspace. Accept `ws` as a short alias of the explicit `workspace` suffix. With no source (or `list`) **and no explicit repository selector**, attempt a **Project Chat Overview**; `ws=REPOSITORY` instead selects direct Workspace continuity. `current` selects the invoking chat; an explicit title or grounded overview number selects a source. A named-chat request is a **targeted lookup**, not a requirement to enumerate every project chat first.
 - Select exactly one route: **Route 1 — Context only** by default; **Route 2 — Context + Workspace including slots** only when `workspace` or `ws` is explicitly supplied. Route 1 performs bounded source-chat retrieval. Route 2 treats source-chat retrieval and Workspace continuity as **independent best-effort phases**: an unavailable source transcript must not block an independently authorized Workspace check, and Workspace unavailability must not block an accessible Context Summary.
 - Load this complete file **only** on the explicit `chat_handoff` command. Do not load it for ordinary discussion, implicit continuation, research, GitHub work, workspace selection, or an unrelated session operation.
-- Produce a **short Context Summary based only on the last 5–10 accessible source-chat interactions**, ready for reuse. Do not create/open/populate the receiving chat or execute its unfinished tasks. Route 2 may transfer server-side slot reservations under independent authorization, preserving existing checkout and jobs.
+- Produce a **short Context Summary only when source-chat interactions are actually accessible**, based on at most the last 5–10 accessible interactions. When Route 2 has no accessible source-chat evidence but authorized Workspace evidence exists, emit `workspace_continuity_only` instead; do not fabricate a Context Summary or the `Previous Context Captured` note. Do not create/open/populate the receiving chat or execute its unfinished tasks. Route 2 may transfer server-side slot reservations under independent authorization, preserving existing checkout and jobs.
 - Classify project identity as `verified` (explicitly surfaced or independently verified), `inferred` (suggested by context only), or `unknown`. Only `verified` allows claiming **same-project membership**. An explicitly named chat may be sought through an available, authorized **targeted chat-search** capability even when project membership is unknown; never claim it is in the current project without proof. Do not broaden that targeted search into an account-wide overview or guess among matching chat titles.
 - If the project listing is unavailable, report that limitation separately. `current` can still summarize accessible current turns; an explicit named chat can still be summarized from an unambiguous, authorized targeted result with `project_status=unknown` or `inferred` and verified source-chat identity when supported. Never substitute an unrelated current chat for an unavailable named source.
 - A reference such as `chat_handoff 2` resolves **only** to a chat in the most recently displayed overview **in this conversation**, if the overview and exact mapping remain available. Otherwise ask for the title or rerun the overview; never guess a list index.
@@ -106,13 +106,8 @@ Never claim source-chat identity or recovered transcript from an unreserved
 repository. Technical owner:
 `awa-si/awa:mcp/workspace/workflow/session.md`.
 
-4. Only when a transfer or adoption is actually needed and explicitly approved, the backend relies on the existing MCP gateway authentication and
-   provider admission; no additional handoff-specific environment switch is
-   required. It validates live Git bindings and atomically transfers all
-   source-chat reservations within the Workspace to the current chat.
-   Existing destination slots remain; worktrees, dirty state, jobs and
-   environment are untouched.
-5. Verify all **requested** destination slot reservations and the native Workspace receipt. `session.resolve` and admitted lightweight slot/context reads are the critical checks; detailed Git history is not. Report `transferred|adopted|already_bound|ambiguous|blocked|not_found`
+4. Only when transfer or adoption is actually needed and explicitly approved, the backend uses existing MCP gateway authentication and provider admission; no additional handoff-specific environment switch is required. `session.handoff` transfers **all reservations of the selected source owner within this one Workspace by default**, or **only the explicitly requested `transfer_slot`** when provided and admitted. `session.adopt_unreserved` claims only the eligible unreserved primary slot and is not a source-owner transfer. The backend verifies live Git bindings and performs its selected reservation change atomically. Existing destination slots, unselected source slots, worktrees, dirty state, jobs and environment are preserved.
+5. Verify all **selected** destination slot reservations and the native Workspace receipt. For `transfer_slot=N` verify that single slot and preservation of other source slots when readable; for an all-slots transfer verify each slot in the returned source snapshot. `session.resolve` and admitted lightweight slot/context reads are the critical checks; detailed Git history is not. Report `transferred|adopted|already_bound|ambiguous|blocked|not_found`
    without claiming success from an unavailable or unverified provider.
    A different source-chat owner or shared MCP ingress must fail closed.
 6. The transfer covers **one Workspace per call**; it is not an atomic
@@ -127,7 +122,7 @@ repository. Technical owner:
 - **No source transcript:** For an explicit `ws=REPOSITORY` request, provide `workspace_continuity_only` from admitted provider evidence when possible. A missing project listing or source chat does not block this result, and it must not be presented as a fabricated Context Summary.
 - **No Workspace access:** A usable source-chat Context Summary still completes independently. Report the Workspace phase as `unavailable` or `blocked` with one safe `next_action`.
 - **Avoid redundant work:** No repeated candidate discovery after `already_bound`; no automatic cross-chat retransfer, forced job cleanup, Git fetch, full repository map, or three-commit history for the minimal handoff. Reconcile uncertain transfer effects read-only before any possible retry.
-- **Response invariant:** Provide `chat_context_status`, `workspace_continuity_status`, actual evidence/coverage and one state-derived `next_action`; neither phase downgrades a verified result from the other.
+- **Response invariant:** Provide `chat_context_status`, `workspace_continuity_status`, actual evidence/coverage, and one live state-derived `workspace_next_action` when Workspace continuity is requested; keep any source-chat `historical_next_action` separate. Neither phase downgrades a verified result from the other.
 
 ### Regression decision cases — GPT behavior contract
 
@@ -266,10 +261,10 @@ Use `resolve_chat → retrieve_last_5_to_10_interactions → assess_coverage →
 
 ## Output — selected-chat Context Summary
 
-Produce a normal structured ChatGPT response with the visible Markdown heading `Context Summary`. Do not claim to render a native persistent UI element. Adapt detail to the source:
+If an actual source-chat window is accessible, produce a normal structured ChatGPT response with the visible Markdown heading `Context Summary`. If Route 2 has **no accessible source-chat window** but has independently admitted Workspace observations, output `Workspace Continuity` / `workspace_continuity_only` instead, without a fabricated Context Summary or `Previous Context Captured`. If neither phase has usable evidence, report the exact independent blockers. Do not claim a native persistent UI element. Adapt detail to the evidence:
 
-- **Short/simple:** Source, Objective, Decisions, Next Action. Omit empty headings.
-- **Long/substantial:** Summarize **only the latest 5–10 interactions** in the recent-context section; include Source/Window Coverage, Objective, Decisions & Constraints, Recent Completed Work, Next Action, References and material gaps in compact form.
+- **Short/simple:** Source, Objective, Decisions, Historical Next Action when supported. Omit empty headings. For Route 2, put the live Workspace Next Action in the separate continuity section.
+- **Long/substantial:** Summarize **only the latest 5–10 interactions** in the recent-context section; include Source/Window Coverage, Objective, Decisions & Constraints, Recent Completed Work, Historical Next Action, References and material gaps in compact form.
 - **Partial or uncertain:** Include project status `verified|inferred|unknown`, `interaction_window` and window coverage `verified_recent|partial|unknown`, material evidence labels and missing recent turns.
 - **Technical/development:** Include grounded repository/branch/commits, known workspace/slot/job references, tests and affected files. In `workspace`/`ws` mode keep recent-chat reports separate from current provider-confirmed slot/job observations; include local checkout/dirty state when separately observed, and up to three locally reachable commits **only if extended snapshot was requested and available**. Report the exact transfer receipt and destination check. Do not execute unfinished tasks or invent evidence.
 
@@ -301,8 +296,7 @@ secret_material: exclude
 unverified_values: unknown|omit_with_reason
 
 - Emit the **Continuation Packet** as a small subsection of a usable
-  `Context Summary`; it is not a third handoff route, a separate MCP tool,
-  JSON API, stored checkpoint or additional transcript retrieval.
+  `Context Summary` when one is usable; for `workspace_continuity_only`, emit a bounded standalone continuity packet based exclusively on admitted live Workspace observations. Neither form is a third handoff route, separate MCP tool, JSON API, stored checkpoint or additional transcript retrieval.
 - Include `source_selector` (current|exact_title|overview_number|repository_only)
   and `source_identity_status`; include a stable source identifier **only**
   when directly returned by the authorized chat provider. Do not synthesize
@@ -311,12 +305,8 @@ unverified_values: unknown|omit_with_reason
   `window_coverage`. If source chat is inaccessible, use
   `source_identity_status=unavailable` and `context_unavailable`; do not
   produce invented decisions or claim a usable recent-chat summary.
-- Organize `objective`, `decisions`, `constraints`, `completed`,
-  `open_actions`, `blockers` and `next_action` as concise factual values
-  **only where supported by the selected recent window**. Empty fields can
-  be omitted. Historical claims carry `original_message`,
-  `assistant_report`, `context_summary` or `unknown` evidence; do not
-  upgrade an Assistant report into a tool-verified result.
+- Organize `objective`, `decisions`, `constraints`, `completed`, `open_actions`, `blockers` and `historical_next_action` as concise factual values **only where supported by the selected recent source-chat window**. Empty fields can be omitted. Do not synthesize source-chat actions from live Workspace telemetry. Historical claims carry `original_message`, `assistant_report`, `context_summary` or `unknown` evidence; do not upgrade an Assistant report into a tool-verified result.
+- For Route 2, `workspace_next_action` is **separate** and derived only from currently observed provider state, transfer status, live operation schema and authorization gates. Include exact operation, prerequisite/approval state and blocker if known; otherwise use `inspect_or_request_authorization` or `none` as warranted. A Workspace next action is a recommendation, never provider admission or permission to act.
 - Add an optional `live_state` subsection **only in Route 2** when
   independently observed. For each value (workspace ID, slot, repository,
   HEAD, dirty state, job state or handoff receipt), retain its provider,
@@ -333,7 +323,7 @@ unverified_values: unknown|omit_with_reason
 - `resume_preconditions`: in the receiving chat, resolve current
   Admin/repository owners, refresh material repo/Workspace/runtime state,
   distinguish historical references from authorized targets, and require a
-  **new explicit execution request** before acting on `next_action`.
+  **new explicit execution request** before acting on either `historical_next_action` or `workspace_next_action`.
   Pasting the packet is not authorization, source-chat access, Memory,
   Workspace ownership or proof of the current deployment.
 - Keep the packet human-readable, bounded and source-specific. Do not embed
@@ -341,22 +331,23 @@ unverified_values: unknown|omit_with_reason
   URLs, authentication tokens, private tool payloads or speculative metadata.
   If only Workspace continuity is available, emit a labeled
   `workspace_continuity_only` report rather than a fabricated
-  `Context Summary` or the `Previous Context Captured` note.
+  `Context Summary` or the `Previous Context Captured` note. A usable source-chat
+  Context Summary remains independently publishable if Workspace access fails.
 
 ### Continuation packet consistency gates
 
 - `handoff_route=context_only` -> `workspace_continuity=not_requested`;
   `live_state` absent; no MCP or Workspace calls.
-- `handoff_route=context_and_workspace` -> named/verified existing
-  Workspace and independently authorized provider reads; transfer status
-  and repository snapshot may be partial but must be labeled.
+- `handoff_route=context_and_workspace` -> exact verified existing Workspace and independently authorized provider reads; context may be unavailable, and transfer status and optional repository snapshot may be partial but must be labeled.
+- `source_identity_status=unavailable` with usable Route 2 live Workspace evidence -> emit `workspace_continuity_only` (without a Context Summary or context-capture note); allow only provider-supported `workspace_next_action`.
 - `source_identity_status=unavailable` -> no source-chat decisions,
   completion claims or `verified_recent` window status.
 - `window_coverage=verified_recent` -> actual chronological last N source
   interactions observed; never means complete lifetime transcript.
 - `evidence=assistant_report|context_summary` -> cannot satisfy a
   `live_verified` completion or deployment claim.
-- `next_action` -> descriptive continuation only, never automatic dispatch.
+- `historical_next_action` -> selected recent source-chat window only; unavailable without grounded source-chat evidence.
+- `workspace_next_action` -> live Workspace evidence/authorization only, independently of source-chat availability; neither field authorizes automatic dispatch.
 - Conflicting current-state observations -> report `state_conflict`,
   preserve the evidence scopes and revalidate; do not select a convenient
   value or trigger a mutation.
