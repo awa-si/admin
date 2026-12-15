@@ -10,7 +10,7 @@ side_effects: default_read_only|explicit_workspace_mode_may_transfer_single_owne
 
 ## Purpose and invocation
 
-- Input: `chat handoff [CHAT_NAME|list|current|OVERVIEW_NUMBER|chat=CHAT_NAME|ws=REPOSITORY|workspace=REPOSITORY] [workspace|ws]`; `chat_handoff` is an equivalent alias. A `chat=` selector chooses an exact source-chat title; `ws=` and `workspace=` select an existing repository-backed Workspace. Accept `ws` as a short alias of the explicit `workspace` suffix. With no source (or `list`) **and no explicit repository selector**, attempt a **Project Chat Overview**; `ws=REPOSITORY` instead selects direct Workspace continuity. `current` selects the invoking chat; an explicit title or grounded overview number selects a source. A named-chat request is a **targeted lookup**, not a requirement to enumerate every project chat first.
+- Input: `chat handoff [CHAT_NAME|list|current|OVERVIEW_NUMBER|chat=CHAT_NAME|slot=REPOSITORY|ws=REPOSITORY|workspace=REPOSITORY] [workspace|ws]`; `chat_handoff` is an alias. `chat=` identifies an exact source-chat title. **`slot=REPOSITORY` is the primary selector** for an existing repository-backed Workspace's slot-continuity target; the value is a repository name (basename or `owner/repo`), **not a numeric slot ID**. `ws=` and `workspace=` remain legacy aliases. A standalone `slot=` selector requests discovery/continuity only. The **combined explicit command `chat handoff chat=NAME slot=REPOSITORY` grants current transfer approval for exactly one uniquely verified source-owned slot of that repository to the invoking chat**, provided the live provider confirms a single matching source group and slot. The command maps to `session.handoff(approved=true, transfer_slot=VERIFIED_SLOT)`; it does not preapprove multi-slot, ambiguous, unrelated repositories, archive, or retry. Without an explicit target, use the Project Chat Overview when supported.
 - Select exactly one route: **Route 1 — Context only** by default; **Route 2 — Context + Workspace including slots** only when `workspace` or `ws` is explicitly supplied. Route 1 performs bounded source-chat retrieval. Route 2 treats source-chat retrieval and Workspace continuity as **independent best-effort phases**: an unavailable source transcript must not block an independently authorized Workspace check, and Workspace unavailability must not block an accessible Context Summary.
 - Load this complete file **only** on the explicit `chat_handoff` command. Do not load it for ordinary discussion, implicit continuation, research, GitHub work, workspace selection, or an unrelated session operation.
 - Produce a **short Context Summary only when source-chat interactions are actually accessible**, based on at most the last 5–10 accessible interactions. When Route 2 has no accessible source-chat evidence but authorized Workspace evidence exists, emit `workspace_continuity_only` instead; do not fabricate a Context Summary or the `Previous Context Captured` note. Do not create/open/populate the receiving chat or execute its unfinished tasks. Route 2 may transfer server-side slot reservations under independent authorization, preserving existing checkout and jobs.
@@ -18,33 +18,32 @@ side_effects: default_read_only|explicit_workspace_mode_may_transfer_single_owne
 - If the project listing is unavailable, report that limitation separately. `current` can still summarize accessible current turns; an explicit named chat can still be summarized from an unambiguous, authorized targeted result with `project_status=unknown` or `inferred` and verified source-chat identity when supported. Never substitute an unrelated current chat for an unavailable named source.
 - A reference such as `chat_handoff 2` resolves **only** to a chat in the most recently displayed overview **in this conversation**, if the overview and exact mapping remain available. Otherwise ask for the title or rerun the overview; never guess a list index.
 
-## Explicit source selectors: `chat=` and `ws=` / `workspace=`
+## Explicit source selectors: `chat=` and `slot=` (legacy `ws=` / `workspace=`)
 
 - `chat handoff chat=signal` (or `chat_handoff chat=signal`) selects the source-chat title `signal` for Route 1 targeted lookup; it does not request Workspace access. Titles may contain spaces; use the complete text after `chat=` as the title when no other selector follows. Require an unambiguous exact title/identity from an authorized chat-search provider; missing or duplicate matches remain `context_unavailable` or `ambiguous`, never an inferred match.
-- `chat handoff ws=trader` and `chat handoff workspace=trader` both select Route 2 by repository basename, using the existing-Workspace registry resolution below. `trader` is **not** a ChatGPT chat title or an inferred project identity. Qualified `owner/repo` forms retain exact-match rules.
-- Combined selectors `chat handoff chat=signal ws=trader` and `chat handoff chat=signal workspace=trader` select the named source-chat context and independently selected repository-backed Workspace. Evaluate `chat=` for title lookup and `ws=`/`workspace=` for provider-controlled Workspace continuity; a matching name never proves the selected chat owns that Workspace. Missing chat access does not bypass Workspace admission, and failed Workspace admission does not fabricate chat history.
-- Selector parsing: recognize `chat=`, `ws=`, `workspace=` only as explicit tokens at the command boundary; reject empty, repeated or conflicting selectors instead of silently choosing one. In documentation `[signal]` and `[trader]` denote placeholder values, not literal brackets required in commands. Preserve legacy positional chat titles, numeric overview selections and bare `ws`/`workspace` suffixes; do not reinterpret a bare `chat handoff ws` as `ws=...`.
-- A single `chat=` without a Workspace selector remains Route 1; any explicit `ws=`/`workspace=` invokes Route 2, even if `chat=` is also present. The exact existing Workspace ID and independent provider evidence are still mandatory before transfer. Do not select among multiple candidate slot owners using the named chat title.
+- `chat handoff slot=trader` selects Route 2 by existing repository basename. Legacy `ws=trader` and `workspace=trader` select the same repository without automatic transfer approval when used alone. Qualified `owner/repo` forms require exact repository matching.
+- Combined `chat handoff chat=signal slot=trader` selects the named chat for independent context lookup **and approves the transfer of one uniquely identified source-owned slot of the selected repository to the invoking chat**. The chat title does not prove current slot ownership, source identity or Project membership; the source still comes only from current `session.handoff_candidates` evidence. If multiple slots/groups or repository bindings match, do not widen approval: report ambiguity and request a precise slot scope. The same combined intent may be expressed with legacy `ws=` or `workspace=` for compatibility.
+- Recognize `chat=`, `slot=`, `ws=`, `workspace=` as explicit boundary tokens. Reject empty, repeated or conflicting selectors. Bare `ws` or `workspace` suffixes and positional titles retain their historical behavior. A standalone `chat=` uses Route 1; any repository selector selects Route 2. `slot=REPOSITORY` is **never** the provider's numeric `transfer_slot` parameter.
 
-## Repository-first shorthand: `ws=<REPOSITORY>`
+## Repository-first shorthand: `slot=<REPOSITORY>`
 
-- `chat handoff ws=awa`, `chat_handoff ws=awa` and `chat handoff workspace=awa` explicitly select Route 2 by **repository**, not by source-chat title. `ws=awa-si/awa` is the canonical qualified form. This syntax never implies a project-chat overview or fabricates source-chat identity.
-- Resolve the repository from an exact, case-sensitive full `owner/repo` match when qualified. For an unqualified basename (for example `awa`), use live `workspace_exec(operation="registry",payload={"action":"list",...})` with pagination to find **existing** repository bindings whose final path component exactly equals the supplied name. Select only when a single canonical repository and Workspace match; multiple repositories or Workspaces are ambiguous and require an explicit `owner/repo` or Workspace ID. A session, chat title, ChatGPT Project name or assumed owner must not supply a guessed namespace.
-- This is existing-Workspace discovery only: never create, import or bind a different Workspace as a fallback. Resolve and verify the exact candidate through current provider read-only session/Workspace operations. First use `session.resolve` for each selected repository and verify current-chat bindings. If all requested slots already belong to this chat, report `already_bound` without candidate enumeration or handoff. Otherwise use `session.handoff_candidates` only when transfer is actually required; do not infer a previous transfer solely from historical reports. A registry result is a locator, not authorization.
-- In this shorthand, recent-chat context is available **only** if a source chat is separately identified and readable. Without that identity, report `context_unavailable` and proceed with authorized Workspace continuity **without waiting for a chat-listing provider**; local repository snapshots are supplementary and may be unavailable. Do not equate the Workspace's slot owner with a ChatGPT chat title.
-- Keep native transfer receipts, no-job-execution boundary and one-Workspace-per-transfer limit mandatory; perform detailed local checkout snapshots only after the continuity decision when separately admitted and available. If no repository match is found, report `not_found`, not an empty project-chat overview.
+- `chat handoff slot=awa` and `chat_handoff slot=awa` select Route 2 by repository, not by chat title or numeric slot. `slot=awa-si/awa` is the canonical qualified form; `ws=` and `workspace=` remain backward-compatible selectors.
+- Resolve a qualified repository by exact case-sensitive `owner/repo`. For an unqualified basename use paginated `workspace_exec(operation="registry", payload={"action":"list", ...})` and select only a single canonical repository and Workspace match; multiple matches require an exact qualified name or Workspace ID. Registry data locates Workspaces but never proves permission.
+- Read `session.resolve` first. If current chat already owns the selected slot, return `already_bound` without transfer. Otherwise obtain current `session.handoff_candidates`. Standalone `slot=REPOSITORY` remains discovery-only; **combined `chat=NAME slot=REPOSITORY` authorizes one verified slot transfer** under the approval boundary below. Never create/import/bind a different Workspace as a fallback.
+- Without accessible source-chat interactions, report `context_unavailable` and independently evaluate authorized Workspace continuity. Chat titles never select the slot source owner; provider evidence does.
+- Keep the native transfer receipts, no-job-execution boundary and one-Workspace-per-transfer limit. Detailed checkout snapshots remain optional.
 
 ## Route selection — exactly two routes
 
 | Route | Explicit trigger | Behavior |
 | --- | --- | --- |
 | **1. Context only** | `chat handoff`, `chat handoff list`, `chat handoff current`, `chat handoff chat=signal`, or selected chat without `workspace`/`ws` | Overview when no chat selected; otherwise read-only Context Summary, then stop |
-| **2. Context + Workspace including slots** | Selected chat or `current` with `workspace`/`ws` suffix, or explicit `ws=REPOSITORY` / `workspace=REPOSITORY` (optionally with `chat=CHAT_NAME`) | Independently report accessible Context Summary and Workspace slot continuity; detailed checkout/commit snapshot is optional, not a transfer prerequisite |
+| **2. Context + Workspace including slots** | Selected chat or `current` with `workspace`/`ws` suffix, or explicit `slot=REPOSITORY` (legacy `slot=REPOSITORY` / `workspace=REPOSITORY`) (optionally with `chat=CHAT_NAME`) | Independently report accessible Context Summary and Workspace slot continuity; detailed checkout/commit snapshot is optional, not a transfer prerequisite |
 
-- With no source selected, Route 1 and the bare `chat handoff ws` suffix stop at Project Chat Overview (or a truthful listing-unavailable status). **An explicit `ws=REPOSITORY` / `workspace=REPOSITORY` selector already specifies the Workspace target:** do not gate it on a Project Chat Overview or source-chat search. Do not inspect or mutate Workspaces from an overview alone.
+- With no source selected, Route 1 and the bare `chat handoff ws` suffix stop at Project Chat Overview (or a truthful listing-unavailable status). **An explicit `slot=REPOSITORY` (legacy `ws=` / `workspace=`) selector already specifies the Workspace target:** do not gate it on a Project Chat Overview or source-chat search. Do not inspect or mutate Workspaces from an overview alone.
 - The `chat handoff ws` / `chat_handoff ws` alias **without a selected source** requests only the overview stage; `ws` is explicit opt-in for Route 2 once a source is selected, not authority to infer a source or transfer slots immediately. Do not treat the `ws` suffix as a chat title.
 - An overview-number selection is valid only in the same conversation where the number-to-chat mapping was displayed. Never infer a Workspace request from an earlier listing; the selection must explicitly contain `workspace`.
-- The explicit `workspace`/`ws` suffix requests Workspace continuity **only**, not consent to reassign a foreign slot. Provider admission and a separate explicit transfer approval remain mandatory.
+- A bare `workspace`/`ws` suffix or standalone repository selector requests continuity only. The explicit combined `chat=NAME slot=REPOSITORY` form grants bounded one-slot transfer approval as defined above. Provider admission remains mandatory.
 - The default route never calls `mcp_model`, `session_exec` or `workspace_exec`. A source title or source context never authorizes Workspace access by itself.
 
 ## Route 1 — Context only
@@ -59,7 +58,7 @@ side_effects: default_read_only|explicit_workspace_mode_may_transfer_single_owne
 Treat **chat context** and **Workspace continuity** as independent outcomes.
 Retrieve up to the latest 5–10 accessible source-chat interactions when an
 authorized chat provider can supply them; otherwise mark `context_unavailable`.
-An explicit `ws=REPOSITORY` bypasses the Project Chat Overview. A usable
+An explicit `slot=REPOSITORY` (or legacy `slot=REPOSITORY`) bypasses the Project Chat Overview. A usable
 Context Summary is not blocked by Workspace denial; live Workspace continuity
 can be reported as `workspace_continuity_only` without fabricating a summary.
 
@@ -85,37 +84,8 @@ can be reported as `workspace_continuity_only` without fabricating a summary.
    This reserves a slot without transferring a foreign owner. Existing
    reservations, multiple slots, live jobs, HEAD mismatch and missing
    permission fail closed; never invent a source.
-5. **Authorize exact scope before dispatch.** The handoff command, `chat=`
-   selector and `ws=REPOSITORY` / `workspace=REPOSITORY` selector express
-   intent to inspect Workspace continuity; **none alone approves transfer
-   of foreign slot ownership**. With a foreign source group but no current,
-   explicit consent to transfer that exact Workspace/slot scope, report
-   `current_chat_not_bound`, request a bounded transfer approval and
-   **do not call `session.handoff`** (not even with `approved=false`).
-   When approval is established, re-read `session.handoff_candidates` for
-   the current `source_slot` and `source_ref`; never reuse a stale source
-   snapshot. Transfer **all selected source-owned slots in one Workspace**
-   only when that complete scope was approved; otherwise use explicit
-   `transfer_slot=N` for an approved single slot. The approval authorizes
-   only that exact transfer and does not change unrelated slots, checkouts,
-   dirty state or private worktrees.
-6. **Execute once, after native quiescence.** For a currently approved
-   transfer, invoke `workspace_exec(operation="session.handoff",
-   payload={"workspace_id": VERIFIED_ID, "approved": true,
-   "source_slot": CURRENT_SLOT, "source_ref": CURRENT_REF,
-   "transfer_slot": APPROVED_SLOT})` (omit `transfer_slot` **only** when
-   all source-owned slots are expressly approved). The provider requires
-   the **literal Boolean `approved=true`**; omitting it or supplying false
-   produces `explicit Workspace handoff approval required` and is a
-   caller-side authorization failure, not a pending transfer or proof of
-   invalid source identity. The provider checks live Git
-   bindings, lifecycle locks and unfinished durable job receipts.
-   `SESSION_HANDOFF_PENDING` stops transfer; follow the separately governed
-   [native recovery procedure](https://github.com/awa-si/awa/blob/main/mcp/workspace/workflow/recovery.md#controlled-successor-chat-recovery-gpt-operator-procedure).
-   `container_identity_missing` is not terminal completion. `exec_archive`
-   requires independent per-job approval and native absence verification;
-   `archived_unknown` neither proves job success nor transfers slots.
-   Refresh source groups after resolving all blockers.
+5. **Authorize exact scope before dispatch.** A standalone `slot=REPOSITORY` (or legacy `ws=` / `workspace=`) requests Workspace discovery only, and never authorizes foreign slot transfer. The explicit combined `chat handoff chat=NAME slot=REPOSITORY` **is the current user's affirmative approval** for a **single uniquely verified source-owned slot of that repository** to be transferred to the invoking chat. Do not demand redundant approval when this exact command and uniquely verified scope are present. `chat=NAME` identifies context, **not the source owner**; the current source group and exact slot must be independently verified by the provider. If multiple eligible source groups/slots, mixed repository bindings, an incompatible current reservation or uncertain effect exist, stop and request narrow selection/authorization rather than widening the command. Do not infer consent for multi-slot transfer, cleanup, archive or Git mutation.
+6. **Execute once, after native quiescence.** Re-read `session.handoff_candidates`; on a unique verified source slot and current combined-command approval, call `workspace_exec(operation="session.handoff", payload={"workspace_id": VERIFIED_ID, "approved": true, "source_slot": CURRENT_SLOT, "source_ref": CURRENT_REF, "transfer_slot": CURRENT_SLOT})`. **`approved` must be the literal Boolean `true`.** Never call this operation with `approved=false` or missing and then report an approval failure. The provider verifies Git binding and unfinished durable job receipts; `SESSION_HANDOFF_PENDING` blocks the operation and requires separate recovery authorization. A rejected request is not a transfer receipt. Do not automatically retry uncertain effects.
 7. **Verify and stop.** After a transfer/adoption receipt, run
    `session.resolve` for each selected repository and read admitted slot
    context. For an all-slots transfer verify each slot; for
@@ -134,9 +104,9 @@ consent. Do not retry unknown mutations blindly.
 | Evidence | Status and next action |
 | --- | --- |
 | Current chat owns requested slots | `already_bound`; stop without transfer |
-| Different chat owns slots, transfer not explicitly approved | `current_chat_not_bound`; report exact selected scope and request fresh approval; never invoke `session.handoff` |
-| Transfer approved for exact scope | Refresh source candidate; invoke once with `approved=true` and the selected source selector; verify destination before success |
-| Provider returns `explicit Workspace handoff approval required` | `blocked`; check that the caller supplied a literal `approved=true` **only after** current user approval; do not retry without it |
+| Foreign slot found with standalone repository selector or unapproved scope | `current_chat_not_bound`; report exact selected scope and request explicit combined-command or scoped approval; never invoke `session.handoff` |
+| One uniquely verified foreign slot and combined `chat=NAME slot=REPOSITORY` | Refresh source candidate; invoke once with `approved=true` and the selected source selector; verify destination before success |
+| Provider returns `explicit Workspace handoff approval required` | `blocked`; verify caller used literal `approved=true` when the combined command established scoped approval; do not retry blindly |
 | Source ambiguous | `ambiguous`; request explicit selection |
 | Unreserved eligible primary slot | `blocked` until approved; `workspace_next_action` requests or performs separately admitted adoption |
 | Active or uncertain jobs | `blocked`; report native blocker; no automatic recovery mutation |
@@ -186,7 +156,7 @@ normal Workspace handoff.
 
 ## Project Chat Overview — first step only when no explicit target
 
-1. Only for a request without an explicit source-chat or `ws=REPOSITORY` target, determine whether a trustworthy, authorized **project-scoped conversation listing** is actually available. List every chat returned within the confirmed current project. Follow pagination where supported; do not infer entries from Memory, summaries or unrelated project context.
+1. Only for a request without an explicit source-chat or `slot=REPOSITORY` target, determine whether a trustworthy, authorized **project-scoped conversation listing** is actually available. List every chat returned within the confirmed current project. Follow pagination where supported; do not infer entries from Memory, summaries or unrelated project context.
 2. Show a compact **Project Chat Overview** with stable-for-this-response ordinal references, titles and relevant last activity dates **only when verified**. Make the list easy to select by `chat_handoff <number>` or `chat_handoff <CHAT_NAME>`. Never fabricate titles, counts or dates.
 3. Mark completeness as `complete_verified` **only** if the listing provider confirms exhaustive results (including all pages). Otherwise mark `partial` and state that the overview contains only discoverable chats, not necessarily all project chats.
 4. If a successfully completed authoritative project listing returns zero chats, display the exact result **`Nothing found`** and no fabricated entries. If there is no supported listing capability, authorization fails or a listing is incomplete, report **`Project chat listing unavailable`** or **`Partial results`**, not `Nothing found`. Absence of results in Memory or targeted search is not proof the project has no chats.
@@ -333,4 +303,4 @@ unverified_values: unknown|omit_with_reason
 - Restrict **project-wide enumeration** to a verified project. A named-chat request permits only an authorized, targeted title lookup, even when project status is inferred or unknown; label unverified project membership and reject ambiguous matches. A separate explicit `chat_handoff current` may produce a grounded current-chat partial summary without a project listing.
 - If access is partial, deliver a labeled partial summary and state the missing details.
 - Exclude secrets, bearer tokens, authentication material and unnecessary private content.
-- An overview displays **Project Chat Overview** and stops for a source selection only when that overview was actually requested; explicit `ws=REPOSITORY` bypasses this stage. Route 1 ends with a **recent 5–10-interaction Context Summary** and **Previous Context Captured** (or a truthful blocker). Route 2 adds separately verified Workspace/slot continuity status even when source-chat retrieval is blocked, provided the exact Workspace and provider admission are independently verified. Neither route implies destination-chat persistence, job replay or deployment.
+- An overview displays **Project Chat Overview** and stops for a source selection only when that overview was actually requested; explicit `slot=REPOSITORY` bypasses this stage. Route 1 ends with a **recent 5–10-interaction Context Summary** and **Previous Context Captured** (or a truthful blocker). Route 2 adds separately verified Workspace/slot continuity status even when source-chat retrieval is blocked, provided the exact Workspace and provider admission are independently verified. Neither route implies destination-chat persistence, job replay or deployment.

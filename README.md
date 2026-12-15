@@ -110,16 +110,20 @@ destination verification, is routed by
 to the [Workspace handoff lifecycle](https://github.com/awa-si/awa/blob/main/mcp/workspace/workflow/session.md#end-to-end-workspace-chatsession-handoff-lifecycle).
 The explicit `chat handoff ... ws` command follows
 [`workflow/chat-handoff.md`](workflow/chat-handoff.md#one-canonical-workspace-decision-sequence).
-Its `ws` selector requests Workspace continuity but **does not authorize
-a foreign slot transfer**. Without separate explicit approval, report the
-candidate and request approval without invoking `session.handoff`; an
-approved transfer must use the live source snapshot and `approved=true`.
+The primary selector is now `slot=REPOSITORY`; `ws=` and
+`workspace=` remain backward-compatible aliases. A standalone selector
+discovers slot continuity without transfer. **`chat handoff chat=NAME
+slot=REPOSITORY` explicitly approves transfer of one uniquely verified
+source-owned slot of that repository** to the invoking chat: refresh the
+source snapshot and call `session.handoff` once with `approved=true`
+and an explicit numeric `transfer_slot`. Ambiguous or multi-slot scopes
+require narrower authorization; no approval is inferred from matching names.
 Each blocked Workspace phase reports a separate, authorization-aware `workspace_next_action`; source-chat context may carry an independent `historical_next_action`. A complete Workspace-only report needs no fabricated source-chat Context Summary. Native `session.handoff` transfers all source-owned slots within the selected Workspace by default, or only an explicitly admitted `transfer_slot`; unreserved-slot adoption is a distinct operation.
 Administrative archival of an unknown historical job requires its own
 per-job approval; successful archival does not automatically transfer slots.
 
 
-Explicit selectors: `chat handoff chat=signal` selects a targeted source chat for context-only Route 1; `chat handoff ws=trader` or `chat handoff workspace=trader` selects Route 2 by an existing, uniquely matched repository basename. They may be combined (`chat handoff chat=signal ws=trader`) with independent chat-title verification and Workspace admission. The qualified form `ws=awa-si/awa` specifies a canonical repository. The Workspace registry is a discovery source, not a transfer permission. Ambiguous matches require explicit selection; already-owned slots are reused without a second transfer. Without a verified source-chat identity, only live Workspace continuity is reported, not reconstructed chat history.
+Explicit selectors: `chat handoff chat=signal` targets source chat context; `chat handoff slot=trader` selects Route 2 by existing repository basename, and legacy `ws=trader` / `workspace=trader` are accepted aliases. The combined command `chat handoff chat=signal slot=trader` authorizes transfer of exactly one uniquely verified source-owned slot to the invoking chat, subject to provider admission and post-transfer verification. Use `slot=owner/repo` for exact qualified repository selection. Chat titles do not prove slot ownership.
 
 With no selected source, `chat handoff` requests an authoritative project-chat overview; an unavailable listing is not a zero-chat result. `chat_handoff current` selects the invoking conversation. An explicitly named chat uses an authorized, targeted lookup even when project membership cannot be established; the response must not assert same-project membership without evidence. Recent chat summaries cover the latest 5–10 accessible interactions and label any gaps. The explicit `workspace` or `ws` suffix additionally requests independently admitted Workspace/slot continuity, which is verified and reported separately from chat-history claims under the [canonical handoff contract](workflow/chat-handoff.md). For an explicit `ws=REPOSITORY` selector, Route 2 checks the current-chat reservation directly without first requiring a project chat overview; a previously transferred Workspace confirmed as `already_bound` is not transferred again. Source-chat context and Workspace continuity report independent outcomes. Detailed local checkout status and up to three Git commits are optional read-only enrichment, **not** preconditions for completing a verified handoff; Route 1 never probes a Workspace.
 
