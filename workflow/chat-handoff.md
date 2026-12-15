@@ -44,7 +44,7 @@ side_effects: default_read_only|explicit_workspace_mode_may_transfer_single_owne
 - With no source selected, Route 1 and the bare `chat handoff ws` suffix stop at Project Chat Overview (or a truthful listing-unavailable status). **An explicit `ws=REPOSITORY` / `workspace=REPOSITORY` selector already specifies the Workspace target:** do not gate it on a Project Chat Overview or source-chat search. Do not inspect or mutate Workspaces from an overview alone.
 - The `chat handoff ws` / `chat_handoff ws` alias **without a selected source** requests only the overview stage; `ws` is explicit opt-in for Route 2 once a source is selected, not authority to infer a source or transfer slots immediately. Do not treat the `ws` suffix as a chat title.
 - An overview-number selection is valid only in the same conversation where the number-to-chat mapping was displayed. Never infer a Workspace request from an earlier listing; the selection must explicitly contain `workspace`.
-- The explicit `workspace`/`ws` suffix requests Workspace continuity; provider admission and the existing MCP gateway/provider authorization boundary remain mandatory.
+- The explicit `workspace`/`ws` suffix requests Workspace continuity **only**, not consent to reassign a foreign slot. Provider admission and a separate explicit transfer approval remain mandatory.
 - The default route never calls `mcp_model`, `session_exec` or `workspace_exec`. A source title or source context never authorizes Workspace access by itself.
 
 ## Route 1 — Context only
@@ -85,13 +85,30 @@ can be reported as `workspace_continuity_only` without fabricating a summary.
    This reserves a slot without transferring a foreign owner. Existing
    reservations, multiple slots, live jobs, HEAD mismatch and missing
    permission fail closed; never invent a source.
-5. **Authorize exact scope.** Current explicit consent and provider admission
-   are required. `session.handoff` transfers **all selected source-owned
-   slots in one Workspace** by default. Explicit `transfer_slot=N` limits
-   the effect to **slot N**. Source selection or an earlier transfer report
-   is not approval; unrelated source slots, destination bindings, checkout
-   files, dirty state and private worktrees remain unchanged.
-6. **Execute once, after native quiescence.** The provider checks live Git
+5. **Authorize exact scope before dispatch.** The handoff command, `chat=`
+   selector and `ws=REPOSITORY` / `workspace=REPOSITORY` selector express
+   intent to inspect Workspace continuity; **none alone approves transfer
+   of foreign slot ownership**. With a foreign source group but no current,
+   explicit consent to transfer that exact Workspace/slot scope, report
+   `current_chat_not_bound`, request a bounded transfer approval and
+   **do not call `session.handoff`** (not even with `approved=false`).
+   When approval is established, re-read `session.handoff_candidates` for
+   the current `source_slot` and `source_ref`; never reuse a stale source
+   snapshot. Transfer **all selected source-owned slots in one Workspace**
+   only when that complete scope was approved; otherwise use explicit
+   `transfer_slot=N` for an approved single slot. The approval authorizes
+   only that exact transfer and does not change unrelated slots, checkouts,
+   dirty state or private worktrees.
+6. **Execute once, after native quiescence.** For a currently approved
+   transfer, invoke `workspace_exec(operation="session.handoff",
+   payload={"workspace_id": VERIFIED_ID, "approved": true,
+   "source_slot": CURRENT_SLOT, "source_ref": CURRENT_REF,
+   "transfer_slot": APPROVED_SLOT})` (omit `transfer_slot` **only** when
+   all source-owned slots are expressly approved). The provider requires
+   the **literal Boolean `approved=true`**; omitting it or supplying false
+   produces `explicit Workspace handoff approval required` and is a
+   caller-side authorization failure, not a pending transfer or proof of
+   invalid source identity. The provider checks live Git
    bindings, lifecycle locks and unfinished durable job receipts.
    `SESSION_HANDOFF_PENDING` stops transfer; follow the separately governed
    [native recovery procedure](https://github.com/awa-si/awa/blob/main/mcp/workspace/workflow/recovery.md#controlled-successor-chat-recovery-gpt-operator-procedure).
@@ -117,7 +134,9 @@ consent. Do not retry unknown mutations blindly.
 | Evidence | Status and next action |
 | --- | --- |
 | Current chat owns requested slots | `already_bound`; stop without transfer |
-| Different chat owns slots | `current_chat_not_bound`; report exact source group and fresh approval required |
+| Different chat owns slots, transfer not explicitly approved | `current_chat_not_bound`; report exact selected scope and request fresh approval; never invoke `session.handoff` |
+| Transfer approved for exact scope | Refresh source candidate; invoke once with `approved=true` and the selected source selector; verify destination before success |
+| Provider returns `explicit Workspace handoff approval required` | `blocked`; check that the caller supplied a literal `approved=true` **only after** current user approval; do not retry without it |
 | Source ambiguous | `ambiguous`; request explicit selection |
 | Unreserved eligible primary slot | `blocked` until approved; `workspace_next_action` requests or performs separately admitted adoption |
 | Active or uncertain jobs | `blocked`; report native blocker; no automatic recovery mutation |

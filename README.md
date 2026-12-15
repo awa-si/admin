@@ -110,6 +110,10 @@ destination verification, is routed by
 to the [Workspace handoff lifecycle](https://github.com/awa-si/awa/blob/main/mcp/workspace/workflow/session.md#end-to-end-workspace-chatsession-handoff-lifecycle).
 The explicit `chat handoff ... ws` command follows
 [`workflow/chat-handoff.md`](workflow/chat-handoff.md#one-canonical-workspace-decision-sequence).
+Its `ws` selector requests Workspace continuity but **does not authorize
+a foreign slot transfer**. Without separate explicit approval, report the
+candidate and request approval without invoking `session.handoff`; an
+approved transfer must use the live source snapshot and `approved=true`.
 Each blocked Workspace phase reports a separate, authorization-aware `workspace_next_action`; source-chat context may carry an independent `historical_next_action`. A complete Workspace-only report needs no fabricated source-chat Context Summary. Native `session.handoff` transfers all source-owned slots within the selected Workspace by default, or only an explicitly admitted `transfer_slot`; unreserved-slot adoption is a distinct operation.
 Administrative archival of an unknown historical job requires its own
 per-job approval; successful archival does not automatically transfer slots.
