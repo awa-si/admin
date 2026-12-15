@@ -89,7 +89,7 @@ The mandatory source sequence is `core.txt` → `behavior.txt` → `command.txt`
 | Command | Aliases | Operation / boundary |
 | --- | --- | --- |
 | `reload admin` | `reload admin plane`, `admin reload` | Re-read Admin sources via `core.txt`; no runtime restart |
-| `chat handoff` | `chat_handoff`, `chat handoff ws` | [Handoff workflow](workflow/chat-handoff.md); targeted named-chat lookup, context-only default, explicit `workspace`/`ws` slot-continuity opt-in |
+| `chat handoff` | `chat_handoff`, `chat handoff NAME`, `chat handoff ws` | [Handoff workflow](workflow/chat-handoff.md); targeted named-chat lookup, context-only default, explicit `workspace`/`ws` slot-continuity opt-in |
 | `use agent` | `use agent *` | MCP-only dialog: `mcp_model(operation="bootstrap.agents")` → select and inspect Agent; `mcp_instructions(topic="agent", compact=false)` only when needed; no automatic `agent_exec invoke` |
 | `use microsoft` | `ms` | [Microsoft MCP workflow](workflow/microsoft.md): provider selection and read-only discovery; no automatic Graph calls or write authorization |
 | `use apple` | — | [Apple MCP workflow](workflow/apple.md): provider selection and read-only discovery; no automatic Mail/Calendar calls or write authorization |
@@ -112,8 +112,8 @@ The explicit `chat handoff ... ws` command follows
 [`workflow/chat-handoff.md`](workflow/chat-handoff.md#one-canonical-workspace-decision-sequence).
 The primary selector is now `slot=REPOSITORY`; `ws=` and
 `workspace=` remain backward-compatible aliases. A standalone selector
-discovers slot continuity without transfer. **`chat handoff chat=NAME
-slot=REPOSITORY` explicitly approves transfer of one uniquely verified
+discovers slot continuity without transfer. **`chat handoff NAME` resolves both an exact chat title and unique repository slot; like `chat handoff chat=NAME
+slot=REPOSITORY`, it explicitly approves transfer of one uniquely verified
 source-owned slot of that repository** to the invoking chat: refresh the
 source snapshot and call `session.handoff` once with `approved=true`
 and an explicit numeric `transfer_slot`. Ambiguous or multi-slot scopes
@@ -123,7 +123,7 @@ Administrative archival of an unknown historical job requires its own
 per-job approval; successful archival does not automatically transfer slots.
 
 
-Explicit selectors: `chat handoff chat=signal` targets source chat context; `chat handoff slot=trader` selects Route 2 by existing repository basename, and legacy `ws=trader` / `workspace=trader` are accepted aliases. The combined command `chat handoff chat=signal slot=trader` authorizes transfer of exactly one uniquely verified source-owned slot to the invoking chat, subject to provider admission and post-transfer verification. Use `slot=owner/repo` for exact qualified repository selection. Chat titles do not prove slot ownership.
+Explicit selectors: the positional `chat handoff nautilus` resolves the chat title and existing repository basename `nautilus` independently and authorizes one uniquely verified foreign slot transfer. `chat handoff chat=signal` targets source chat context; `chat handoff slot=trader` selects Route 2 by existing repository basename, and legacy `ws=trader` / `workspace=trader` are accepted aliases. The combined command `chat handoff chat=signal slot=trader` authorizes transfer of exactly one uniquely verified source-owned slot to the invoking chat, subject to provider admission and post-transfer verification. Use `slot=owner/repo` for exact qualified repository selection. Chat titles do not prove slot ownership.
 
 With no selected source, `chat handoff` requests an authoritative project-chat overview; an unavailable listing is not a zero-chat result. `chat_handoff current` selects the invoking conversation. An explicitly named chat uses an authorized, targeted lookup even when project membership cannot be established; the response must not assert same-project membership without evidence. Recent chat summaries cover the latest 5–10 accessible interactions and label any gaps. The explicit `workspace` or `ws` suffix additionally requests independently admitted Workspace/slot continuity, which is verified and reported separately from chat-history claims under the [canonical handoff contract](workflow/chat-handoff.md). For an explicit `ws=REPOSITORY` selector, Route 2 checks the current-chat reservation directly without first requiring a project chat overview; a previously transferred Workspace confirmed as `already_bound` is not transferred again. Source-chat context and Workspace continuity report independent outcomes. Detailed local checkout status and up to three Git commits are optional read-only enrichment, **not** preconditions for completing a verified handoff; Route 1 never probes a Workspace.
 
