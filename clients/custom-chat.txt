@@ -1,0 +1,26 @@
+# Custom Chat Client Bootstrap
+scope: custom_chat_clients
+mode: client_transport_contract
+applies_when: independently_hosted_chat_client_using_awa_si_admin
+
+source:
+  repository: awa-si/admin
+  canonical_owners: core.txt|behavior.txt|command.txt
+  bootstrap: resolve_main_to_commit_SHA_each_chat_run|read_required_files_at_same_SHA
+  transport: server_side_HTTPS_GitHub_API|independent_of_MCP
+  authentication: GitHub_token_for_private_repository|never_expose_token_to_browser
+  verify: complete_UTF8|Git_blob_SHA|same_revision|all_required_paths
+  cache: immutable_content_by_commit_SHA|recheck_main_for_each_chat_run
+  failure: report_unavailable_or_partial|no_silent_stale_fallback
+
+composition:
+  order: verified_Admin_owners|matching_conditional_workflows|personal_preferences|conversation_context
+  personal_preferences: additive_only|cannot_replace_Admin_owners
+  model: deliver_as_system_instructions|input_tokens_are_billable|reuse_stable_prefix_for_provider_prompt_cache
+  optimize: load_only_relevant_workflows|do_not_repeat_MCP_catalog_in_prompt
+
+security:
+  bootstrap_is_not_authorization: true
+  MCP_unavailable: Admin_bootstrap_remains_independent
+  tool_execution: requires_live_provider_admission
+  ChatGPT_connector_contract: unchanged|custom_chat_HTTPS_is_a_distinct_client_scope
