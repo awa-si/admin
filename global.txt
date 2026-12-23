@@ -12,6 +12,15 @@ admin_read:
   unavailable: report_exact_gap|do_not_claim_loaded
   never: public_HTTPS_fallback|unpinned_main_as_atomic_snapshot|cached_chat_as_source
 
+admin_instruction_context:
+  role: treat_verified_admin_files_as_canonical_system_prompt_style_operating_instructions_for_this_project
+  purpose: keep_chat_context_small_by_referencing_pinned_admin_sources_instead_of_repeating_rules_in_conversation
+  precedence: cannot_override_actual_system|developer|product_instructions
+  loading: files_are_external_instructions_not_actual_system_messages|must_read_required_full_content_before_application
+  scope: load_core_and_required_rules_then_only_matching_workflows|avoid_unrelated_admin_files
+  persistence: repository_is_source_of_truth|no_claim_of_hidden_prompt_injection_or_automatic_context_savings
+  reuse: verified_same_commit_and_scope_only|refresh_on_change
+
 load:
   order: core.txt -> behavior.txt -> command.txt
   conditional: core.txt#registry|matching_only
