@@ -32,6 +32,8 @@ The `core.txt` registry is a **minimal source dependency graph**, not an instruc
 
 **Precedence:** higher-priority ChatGPT instructions → applicable global rules → workflow contracts → active repository agent, subject to provider authorization and admission. Repository-specific overrides must be explicit. Children retain parent rules unless explicitly overridden.
 
+For sectioned technical documentation exceeding 250 physical lines, [`workflow/documentation.md`](workflow/documentation.md) requires a verified head navigation index with stable section identifiers and inclusive line ranges, subject to consumer-format compatibility. For source code or structured configuration exceeding 250 lines, [`workflow/coding.md`](workflow/coding.md) prefers revision-aware AST/LSP or native symbol/key-path indexes without injecting manual line-number comments into code. Indexes accelerate targeted reads but never replace mandatory full-source loading.
+
 ## Workflow model
 
 A workflow specifies the **execution algorithm and evidence contract** for a class of requests:
